@@ -1,0 +1,246 @@
+import type { FeatureKey, ModuleKey } from './features'
+import type { Entitlements } from './resolve'
+import { can } from './resolve'
+
+/**
+ * ROLES AND PERMISSIONS inside a workspace.
+ *
+ * The idea is RM's permissions.ts: every permission is a named string, defined
+ * once here; roles are lists of them; the API checks them on every route and
+ * the screens read the same list to hide what a person cannot use.
+ *
+ * WHAT IS NEW: a permission can name the FEATURE it belongs to. It only works
+ * if the workspace's plan includes that feature, so a role can never unlock
+ * something the customer has not paid for. A Manager on Break Desk holds
+ * inventory.manage in principle and can use none of it.
+ *
+ * ROLE RANK decides who may hand out which role: you may assign roles at or
+ * below your own rank, and only an Owner may make another Owner. Siblings at
+ * the same rank (Sales, Packer, Bookkeeper) are different jobs, not more
+ * authority.
+ */
+
+export const ROLE_KEYS = ['owner', 'admin', 'manager', 'sales', 'packer', 'bookkeeper'] as const
+export type RoleKey = (typeof ROLE_KEYS)[number]
+
+export interface RoleInfo {
+  key: RoleKey
+  label: string
+  rank: number
+  canDo: string
+  cannotDo: string
+}
+
+export const ROLES: Record<RoleKey, RoleInfo> = {
+  owner: { key: 'owner', label: 'Owner', rank: 4, canDo: 'Everything, including billing and deleting the workspace.', cannotDo: 'Nothing is withheld.' },
+  admin: { key: 'admin', label: 'Admin', rank: 3, canDo: 'Everything except billing and deleting the workspace.', cannotDo: 'Change the plan or billing.' },
+  manager: { key: 'manager', label: 'Manager', rank: 2, canDo: 'Runs day-to-day: orders, POs, inventory, shows, staff schedules.', cannotDo: 'Money screens unless granted.' },
+  sales: { key: 'sales', label: 'Sales', rank: 1, canDo: 'Writes and edits their own sales orders, views stock.', cannotDo: 'See purchase costs or the P&L.' },
+  packer: { key: 'packer', label: 'Packer', rank: 1, canDo: 'The packing bench, pick lists and receiving.', cannotDo: "See prices, costs or customers' money." },
+  bookkeeper: { key: 'bookkeeper', label: 'Bookkeeper', rank: 1, canDo: 'Payments, invoices, the P&L, QuickBooks and exports.', cannotDo: 'Change stock or orders.' }
+}
+
+export function isRoleKey(value: unknown): value is RoleKey {
+  return typeof value === 'string' && (ROLE_KEYS as readonly string[]).includes(value)
+}
+
+type Group = 'Workspace' | 'Streaming & shipping' | 'Stock & buying' | 'Selling & money' | 'People'
+
+interface PermissionDef {
+  label: string
+  group: Group
+  /** The feature this permission is useless without. */
+  feature?: FeatureKey
+}
+
+export const PERMISSIONS = {
+  // Workspace
+  'settings.view': { label: 'Open Settings', group: 'Workspace' },
+  'settings.manage': { label: 'Change workspace profile, logo and time zone', group: 'Workspace' },
+  'members.view': { label: 'See who is in the workspace', group: 'Workspace' },
+  'members.manage': { label: 'Invite, change roles and remove people', group: 'Workspace' },
+  'roles.manage': { label: 'Adjust what each role can do', group: 'Workspace', feature: 'people.rolesEditor' },
+  'support.manage': { label: 'Allow or refuse Card Front Office support access', group: 'Workspace' },
+  'billing.manage': { label: 'Plan, payment method and invoices', group: 'Workspace' },
+  'workspace.delete': { label: 'Delete the workspace', group: 'Workspace' },
+  'history.view': { label: 'See who did what', group: 'Workspace', feature: 'history.whoDidWhat' },
+  'notes.view': { label: 'Read notes', group: 'Workspace', feature: 'notes.basic' },
+  'notes.write': { label: 'Write notes', group: 'Workspace', feature: 'notes.basic' },
+
+  // Streaming & shipping
+  'streaming.view': { label: 'See shows and breaks', group: 'Streaming & shipping', feature: 'streaming.breaks' },
+  'streaming.manage': { label: 'Set up shows, breaks and giveaways', group: 'Streaming & shipping', feature: 'streaming.breaks' },
+  'shipping.view': { label: 'See pick lists and packages', group: 'Streaming & shipping', feature: 'shipping.packingBench' },
+  'shipping.pack': { label: 'Work the packing bench', group: 'Streaming & shipping', feature: 'shipping.packingBench' },
+  'shipping.manage': { label: 'Upload packing slips and run shipping', group: 'Streaming & shipping', feature: 'shipping.packingSlips' },
+
+  // Stock & buying
+  'inventory.view': { label: 'See stock', group: 'Stock & buying', feature: 'inventory.catalog' },
+  'inventory.manage': { label: 'Change stock', group: 'Stock & buying', feature: 'inventory.catalog' },
+  'inventory.receive': { label: 'Receive deliveries', group: 'Stock & buying', feature: 'purchasing.receiving' },
+  'purchasing.view': { label: 'See purchase orders', group: 'Stock & buying', feature: 'purchasing.orders' },
+  'purchasing.manage': { label: 'Raise and edit purchase orders', group: 'Stock & buying', feature: 'purchasing.orders' },
+  'costs.view': { label: 'See purchase costs', group: 'Stock & buying' },
+
+  // Selling & money
+  'orders.view': { label: 'See all sales orders', group: 'Selling & money', feature: 'sales.orders' },
+  'orders.write': { label: 'Write and edit any sales order', group: 'Selling & money', feature: 'sales.orders' },
+  'orders.writeOwn': { label: 'Write and edit their own sales orders', group: 'Selling & money', feature: 'sales.orders' },
+  'payments.manage': { label: 'Record payments and invoices', group: 'Selling & money', feature: 'sales.payments' },
+  'finance.view': { label: 'See the P&L', group: 'Selling & money', feature: 'finance.streamingPnl' },
+  'finance.manage': { label: 'Close months and fix the books', group: 'Selling & money', feature: 'finance.streamingPnl' },
+  'quickbooks.manage': { label: 'Connect and run QuickBooks', group: 'Selling & money', feature: 'quickbooks.sync' },
+  'exports.run': { label: 'Export data to spreadsheets', group: 'Selling & money' },
+  'sellingDesk.use': { label: 'Use the selling desk and holds', group: 'Selling & money', feature: 'team.sellingDesk' },
+
+  // People
+  'schedule.manage': { label: 'Build the staff schedule', group: 'People', feature: 'people.schedule' },
+  'timeclock.use': { label: 'Clock in and out', group: 'People', feature: 'people.timeClock' },
+  'payroll.export': { label: 'Export payroll', group: 'People', feature: 'people.payrollExport' },
+  'messages.use': { label: 'Team messages', group: 'People', feature: 'people.messages' }
+} as const satisfies Record<string, PermissionDef>
+
+export type PermissionKey = keyof typeof PERMISSIONS
+export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as PermissionKey[]
+
+export function isPermissionKey(value: unknown): value is PermissionKey {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PERMISSIONS, value)
+}
+
+const ALL = PERMISSION_KEYS
+
+const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
+  owner: ALL,
+  admin: ALL.filter((p) => p !== 'billing.manage' && p !== 'workspace.delete' && p !== 'support.manage'),
+  manager: [
+    'members.view',
+    'notes.view',
+    'notes.write',
+    'streaming.view',
+    'streaming.manage',
+    'shipping.view',
+    'shipping.pack',
+    'shipping.manage',
+    'inventory.view',
+    'inventory.manage',
+    'inventory.receive',
+    'purchasing.view',
+    'purchasing.manage',
+    'costs.view',
+    'orders.view',
+    'orders.write',
+    'orders.writeOwn',
+    'sellingDesk.use',
+    'schedule.manage',
+    'timeclock.use',
+    'messages.use'
+  ],
+  sales: ['notes.view', 'notes.write', 'inventory.view', 'orders.writeOwn', 'sellingDesk.use', 'timeclock.use', 'messages.use'],
+  packer: ['notes.view', 'shipping.view', 'shipping.pack', 'inventory.receive', 'timeclock.use', 'messages.use'],
+  bookkeeper: [
+    'notes.view',
+    'notes.write',
+    'orders.view',
+    'costs.view',
+    'payments.manage',
+    'finance.view',
+    'finance.manage',
+    'quickbooks.manage',
+    'exports.run',
+    'payroll.export',
+    'timeclock.use',
+    'messages.use'
+  ]
+}
+
+/** What a role grants, before the plan has its say. Unknown roles get nothing. */
+export function permissionsForRole(role: string): PermissionKey[] {
+  return isRoleKey(role) ? [...ROLE_PERMISSIONS[role]] : []
+}
+
+export interface PermissionContext {
+  role: string
+  /** Individual extras granted to one person (Team and up, later phases). Additive only. */
+  extras?: readonly string[]
+  entitlements: Pick<Entitlements, 'features'>
+  /** Set while a platform admin is in the workspace through support access. */
+  supportAccess?: boolean
+}
+
+/** Permissions no one may use through support access, whatever role they borrow. */
+export const NEVER_DURING_SUPPORT: readonly PermissionKey[] = ['billing.manage', 'workspace.delete', 'support.manage']
+
+/**
+ * The permissions a person actually has in this workspace right now: their
+ * role, plus extras, minus anything whose feature the plan does not include,
+ * minus what support access withholds.
+ */
+export function effectivePermissions(ctx: PermissionContext): PermissionKey[] {
+  const set = new Set<PermissionKey>(permissionsForRole(ctx.role))
+  for (const p of ctx.extras ?? []) if (isPermissionKey(p)) set.add(p)
+  const out: PermissionKey[] = []
+  for (const p of set) {
+    const def: PermissionDef = PERMISSIONS[p]
+    if (def.feature && !can(ctx.entitlements, def.feature)) continue
+    if (ctx.supportAccess && NEVER_DURING_SUPPORT.includes(p)) continue
+    out.push(p)
+  }
+  return out.sort()
+}
+
+export function hasPermission(ctx: PermissionContext, permission: PermissionKey): boolean {
+  return effectivePermissions(ctx).includes(permission)
+}
+
+/** Which roles an actor may hand out. Only an Owner may make another Owner. */
+export function assignableRoles(actorRole: string): RoleKey[] {
+  if (!isRoleKey(actorRole)) return []
+  const rank = ROLES[actorRole].rank
+  return ROLE_KEYS.filter((r) => (r === 'owner' ? actorRole === 'owner' : ROLES[r].rank <= rank))
+}
+
+/** The permission list for the read-only roles screen. */
+export function roleMatrix(): Array<{ permission: PermissionKey; label: string; group: string; feature?: FeatureKey; roles: RoleKey[] }> {
+  return PERMISSION_KEYS.map((p) => {
+    const def: PermissionDef = PERMISSIONS[p]
+    return {
+      permission: p,
+      label: def.label,
+      group: def.group,
+      ...(def.feature ? { feature: def.feature } : {}),
+      roles: ROLE_KEYS.filter((r) => ROLE_PERMISSIONS[r].includes(p))
+    }
+  })
+}
+
+
+/**
+ * Which permissions open each module's screen: any one of them is enough. null
+ * means everyone in the workspace. The sidebar shows a module only when the
+ * plan includes it (entitlements.modules) AND the person holds one of these,
+ * which is how a Packer on the Team plan never sees Finance.
+ */
+export const MODULE_PERMISSIONS: Record<ModuleKey, readonly PermissionKey[] | null> = {
+  home: null,
+  streaming: ['streaming.view'],
+  shipping: ['shipping.view'],
+  inventory: ['inventory.view'],
+  purchasing: ['purchasing.view'],
+  sales: ['orders.view', 'orders.writeOwn'],
+  quickbooks: ['quickbooks.manage'],
+  finance: ['finance.view'],
+  team: ['sellingDesk.use'],
+  people: ['schedule.manage', 'timeclock.use', 'payroll.export', 'messages.use'],
+  history: ['history.view'],
+  supplier_shops: ['purchasing.view'],
+  corrections: ['finance.manage'],
+  website: ['settings.manage'],
+  pricing: ['inventory.view'],
+  notes: ['notes.view']
+}
+
+/** May this person open this module, given the permissions they hold here? (The plan is checked separately.) */
+export function roleOpensModule(module: ModuleKey, held: readonly string[]): boolean {
+  const need = MODULE_PERMISSIONS[module]
+  return need === null || need.some((p) => held.includes(p))
+}
