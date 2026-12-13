@@ -1,0 +1,169 @@
+# Card Front Office
+
+The back office for trading-card businesses: one web app, many businesses,
+each in its own workspace. This repo is **Phase 1, the platform**: sign-in,
+workspaces, invitations, roles, plans and add-ons, the admin console, support
+access, the audit log and the isolation tests. Business modules (orders,
+inventory, breaks and so on) come in later phases; a small **Notes** module is
+here to prove the pattern every module will follow.
+
+Read [CLAUDE.md](CLAUDE.md) before changing anything. It holds the tenancy
+rules.
+
+## What is in the box
+
+| Path | What it is |
+| --- | --- |
+| `apps/web` | React 18 + Vite + TanStack Router/Query. An installable PWA. |
+| `apps/api` | Fastify. Better Auth, workspaces, settings, admin console, support access, audit. Serves the built web app in staging and production. |
+| `apps/worker` | Background jobs on pg-boss (same Postgres). Every job carries its `orgId`. |
+| `packages/db` | Drizzle schema and migrations, `withOrg`, the counter table, the `app_user` role. |
+| `packages/entitlements` | Plans, add-ons, features, limits, roles and permissions: one place that answers "can this workspace / person do X". |
+| `packages/domain` | Shared rules: time zones and business dates, money in cents, numbering, slugs, UUIDv7, color schemes. |
+| `packages/ui` | Buttons, fields, cards, tables, the colors. |
+| `packages/pdf`, `packages/imports` | Empty for now; later phases. |
+
+## Run it locally
+
+You need Node 22, pnpm 10 (`corepack enable`), and Postgres 16.
+
+```bash
+cp .env.example .env
+pnpm install
+```
+
+**Postgres and MinIO with Docker:**
+
+```bash
+pnpm db:up
+```
+
+**Or without Docker:** any local Postgres 16 with a role that owns the
+database and can create roles:
+
+```bash
+sudo -u postgres psql -c "create role cfo_owner login superuser password 'cfo_owner'" -c "create database cfo owner cfo_owner"
+```
+
+Without MinIO, add `STORAGE_ADAPTER=memory` to `.env` (logos are then kept in
+memory and lost on restart; nothing else changes).
+
+Then:
+
+```bash
+pnpm db:reset
+```
+
+```bash
+pnpm dev
+```
+
+`db:reset` wipes the local database, runs every migration and seeds two demo
+workspaces. `pnpm dev` starts the API (port 3000), the worker and the web app
+at http://localhost:5173.
+
+### Demo accounts (local only)
+
+Password for all of them: `demo-password-123`.
+
+| Email | Who |
+| --- | --- |
+| admin@example.test | Platform admin (opens `/admin`), two-step on |
+| avery.owner@example.test | Owner of **Demo Breaks** (Break Desk plan), manager in Sample Wholesale, two-step on |
+| jordan.packer@example.test | Packer in Demo Breaks (cannot open Settings) |
+| morgan.owner@example.test | Owner of **Sample Wholesale** (Team plan), two-step on |
+| casey.sales@example.test | Sales in Sample Wholesale |
+| robin.books@example.test | Bookkeeper in Sample Wholesale |
+
+For the six-digit two-step codes of the seeded accounts:
+
+```bash
+pnpm otp
+```
+
+Every one of these people and businesses is invented. The seed refuses to run
+anywhere but `APP_ENV=local`.
+
+### Email in development
+
+Nothing is sent. Sign-in links, invitations and password resets are kept in
+memory and listed in **Admin → Outbox**; invitation links are also shown on
+the Members screen with a **Copy** button.
+
+## Checks
+
+```bash
+pnpm typecheck
+```
+
+```bash
+pnpm lint
+```
+
+```bash
+pnpm test
+```
+
+```bash
+pnpm test:integration
+```
+
+```bash
+pnpm test:e2e
+```
+
+`test:integration` needs `DATABASE_URL` (the owner connection, from `.env` or
+the shell) and creates its own throwaway database. Set `S3_ENDPOINT` to also
+test the real storage adapter against MinIO. `test:e2e` builds everything,
+creates a separate `cfo_e2e` database, seeds it and drives Chromium through
+sign-up, workspaces, invitations, roles, the admin console and support access.
+
+CI (`.github/workflows/ci.yml`) runs all five on every pull request against
+Postgres 16 and MinIO.
+
+## Color schemes
+
+The app uses the blue, neutrals, type (Inter) and proportions of the original
+web app. Each person picks a color scheme under **Account → Appearance**:
+Website blue (the default), Indigo, Teal, Green, Violet or Graphite. It is
+saved to their account and follows them to any device. A scheme changes the
+accent color only; orange stays reserved for the support-access bar and red
+for anything destructive.
+
+## Admin console
+
+`/admin` is for platform staff. It requires two-step sign-in. To make someone
+an admin (they sign out everywhere and must sign in again):
+
+```bash
+pnpm grant-admin someone@example.test
+```
+
+On Render, run `node apps/api/dist/cli.mjs grant-admin <email>` from the web
+service's shell.
+
+From the console: list workspaces, create one for a customer (the owner
+invitation link is shown to copy), open one to see members, plan, add-ons and
+overrides, switch features on or off with a reason, open a workspace as one of
+its members with support access (reason required, one hour at most, orange
+banner with **End**, every step in the audit log), and read the audit log.
+
+## Deploying
+
+`render.yaml` is a Render Blueprint with two environments:
+
+- **staging**: deploys on every push to the default branch. Migrations run
+  before each release (`preDeployCommand`); if they fail, the old version
+  keeps running.
+- **production**: never deploys on a push (`autoDeployTrigger: "off"`).
+
+Each has a web service (API and web app together), a worker and Postgres 16.
+**Applying the Blueprint creates paid Render resources.** Staging starts with
+no paid mail or file service: email goes to the admin Outbox and files are
+kept in memory, until Postmark and Cloudflare R2 are approved.
+
+After the first staging deploy: set `BETTER_AUTH_URL` to the address people
+use, then create the first admin by signing up and running `grant-admin` in
+the web service's shell.
+
+`GET /health` answers `{"ok":true}` once the database is reachable.

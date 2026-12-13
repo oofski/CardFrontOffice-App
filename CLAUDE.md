@@ -1,0 +1,134 @@
+# Card Front Office: working notes
+
+Card Front Office is a multi-tenant web app for trading-card businesses. One
+deployment serves many businesses ("workspaces", stored as `orgs`). Every
+change in this repo is judged first by one question: **can one workspace ever
+see, change or count another workspace's data?** The rules below exist so the
+answer stays no.
+
+## Tenancy rules (non-negotiable)
+
+1. **Every business table has `org_id uuid NOT NULL`**, indexed, and `org_id`
+   is part of every unique constraint on that table (a per-workspace number is
+   unique per workspace, never globally).
+2. **Row-level security is ENABLED and FORCED on every business table**, with
+   one policy: `org_id = nullif(current_setting('app.org_id', true), '')::uuid`.
+   The app connects as `app_user`, which is not a superuser and does not have
+   BYPASSRLS. Migrations run as the owner (`cfo_owner`). A query with no
+   workspace set sees nothing, not everything.
+3. **All workspace data access goes through `withOrg(orgId, userId, fn)`**
+   (`packages/db/src/withOrg.ts`). The `/api/o/:orgSlug/...` middleware
+   (`apps/api/src/platform/orgRoute.ts`) resolves the slug, checks the person
+   is a member (or in an active support visit), checks the feature and the
+   permission, and hands the handler `ctx.tx`, already scoped. Worker jobs
+   carry `orgId` in their payload and open `withOrg` themselves. ESLint
+   forbids module and workspace-route code from importing `@cfo/db/platform`,
+   `pg`, `drizzle-orm/node-postgres`, `pg-boss` or the app wiring
+   (`WITH_ORG_RULE` in `eslint.config.js`), and `tests/unit/lint.test.ts`
+   proves the rule fires.
+4. **Platform tables live outside RLS**: users, sessions, accounts,
+   verifications, two-factor, orgs, memberships, invitations, roles, plans,
+   overrides, release flags, support sessions, audit log. Only platform code
+   (`apps/api/src/routes/*.ts`, `routes/admin`, `platform/`) touches them.
+5. **Files go to object storage under `org/{orgId}/...`** through
+   `apps/api/src/storage.ts` (`orgKey`). They are served only by short-lived
+   signed URLs, issued after the membership check. Cloudflare R2 in
+   production, MinIO locally, an in-memory store in tests.
+6. **Money is integer cents in `bigint` columns. Quantities are integers.**
+   No floats anywhere money is stored or summed (`packages/domain/src/money.ts`).
+7. **Each workspace has an IANA `time_zone`.** Instants are `timestamptz`.
+   A business date ("which day did this sale happen") is computed in the
+   workspace's zone and handled at UTC noon, never local midnight
+   (`packages/domain/src/time.ts`: `businessDateOf`, `dateAtUtcNoon`,
+   `addDays`). A date at local midnight shifted across a daylight-saving
+   change lands on the previous day.
+8. **Ids are UUIDv7** (`newId()` in `@cfo/domain`). Human-facing numbers
+   (N-1001) come from the per-workspace counter table (`nextNumber` in
+   `packages/db/src/numbers.ts`), never from `max()+1` and never from a
+   global sequence.
+9. **No customer, staff or supplier PII in code, tests, fixtures or docs.**
+   Invented examples only: people at `@example.test`, businesses like
+   "Demo Breaks" and "Sample Wholesale". The reference app (RM) is read-only
+   and its data, backups, screenshots and history are never copied here.
+
+## The isolation suite is the proof
+
+`apps/api/test/integration/isolation.test.ts` walks every registered
+workspace route as a member of workspace B against workspace A's ids and
+expects nothing back, checks every business table in the live schema has
+`org_id`, forced RLS and the right policy, and checks a query with no
+workspace set sees no rows. **A new route or table cannot slip past it:** the
+route list is read from the running app, and a route with an id the suite has
+no fixture for fails until one is added; a table that is not in
+`BUSINESS_TABLES` or `PLATFORM_TABLES`, or that misses any rule, turns the
+schema check red.
+
+It was demonstrated failing: changing the notes policy to `USING (true)` made
+6 of its 13 tests fail (`docs/isolation-broken-policy-proof.txt`). If you
+change the suite, break a policy on purpose again and watch it fail before
+trusting it.
+
+## Adding a module (Phase 2 onwards)
+
+Copy the shape of `apps/api/src/modules/notes/routes.ts`:
+
+- Table in `packages/db/src/schema/business.ts` with `orgId`, an index,
+  `orgIsolation(name)` and org-scoped uniques; add it to `BUSINESS_TABLES`;
+  then `pnpm db:generate` and read the generated SQL. `finalize` forces RLS
+  on every table that has it enabled.
+- A fixture for each new route id in `isolation.test.ts`.
+- Routes with `r.route({ method, url, feature, permission, handler })`.
+  Every write calls `ctx.audit(...)` with before and after; outside
+  production a write that forgets returns 500 on purpose. A write that truly
+  has nothing to audit says why in `noAuditBecause`.
+- Feature keys and limits in `packages/entitlements` (`FEATURES`, `PLANS`,
+  `MODULE_PERMISSIONS`). The sidebar shows a module only when the plan has it
+  and the person's role can open it; otherwise the Upgrade panel.
+- Never write `where org_id = ...` as the safety net. Postgres adds it.
+
+## Web app rules
+
+- **Every React hook goes above every early `return`.** A hook below
+  `if (loading) return <CenterLoader/>` runs on one render and not the
+  previous, and React unmounts the whole page. ESLint's
+  `react-hooks/rules-of-hooks` is an error for this reason.
+- Colors come from CSS variables in `packages/ui/src/styles.css`. The brand
+  ramp (`--brand-*`) is what a color scheme swaps; never hard-code a brand
+  blue in a component. Schemes are listed in `packages/domain/src/themes.ts`
+  and `tests/unit/themes.test.ts` checks each for contrast. Orange is
+  reserved for the support-access bar and red for danger, so neither is a
+  scheme.
+- Writes from the browser send `x-cfo-request: 1` (`apps/web/src/lib/api.ts`
+  does this); the API refuses non-auth writes without it.
+
+## Support access
+
+A platform admin can open a workspace as one of its members, with a written
+reason, for at most one hour, only if the workspace allows it. The whole time
+an orange bar with **End** is on screen; every write is audited with the
+admin as `impersonator`; account-changing actions (password, two-step,
+sessions, preferences, creating workspaces, accepting invitations, the admin
+console) are refused. Do not add a way around any of
+that.
+
+## Verify before committing
+
+```
+pnpm typecheck && pnpm lint && pnpm test && pnpm test:integration && pnpm test:e2e
+```
+
+Integration and e2e need Postgres 16 (`docker compose up -d postgres`, or a
+local Postgres with an owner role; see README). CI runs all five on every PR
+and they must all pass.
+
+## Seeds, secrets, deploys
+
+- `pnpm db:seed` and `pnpm db:reset` refuse to run unless `APP_ENV=local`.
+  They never touch staging or production.
+- Never commit secrets. `.env` is gitignored; `.env.example` holds only local
+  defaults. Staging and production secrets live in Render (generated or
+  entered at apply time, `sync: false`). Grep the diff before each commit.
+- Staging deploys on every push to the default branch. **Production never
+  deploys on a push** (`autoDeployTrigger: "off"` in `render.yaml`).
+- Ask the owner before adding any paid service (Render plans, Postmark, R2,
+  anything else).
