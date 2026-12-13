@@ -1,0 +1,22 @@
+     × every route answers 404 when workspace B asks for workspace A’s records 69ms
+     × A can still see its own records (the 404s are not a broken route) 13ms
+     × as app_user with no workspace set, every business table returns zero rows 15ms
+     × …and the rows really are there for the right workspace 14ms
+     × every non-platform table follows the business-table rules 44ms
+     × the route walk fails when the notes policy is broken, and passes again once it is restored 60ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |integration| apps/api/test/integration/isolation.test.ts > route isolation > every route answers 404 when workspace B asks for workspace A’s records
+AssertionError: GET /notes/:noteId answered 200 for workspace A's noteId
+DELETE /notes/:noteId answered 200 for workspace A's noteId: expected [ …(3) ] to deeply equal []
+ FAIL  |integration| apps/api/test/integration/isolation.test.ts > route isolation > A can still see its own records (the 404s are not a broken route)
+AssertionError: expected 404 to be 200 // Object.is equality
+ FAIL  |integration| apps/api/test/integration/isolation.test.ts > raw queries > as app_user with no workspace set, every business table returns zero rows
+AssertionError:   - notes: returned 1 rows with no workspace set: expected [ { table: 'notes', …(1) } ] to deeply equal []
+ FAIL  |integration| apps/api/test/integration/isolation.test.ts > raw queries > …and the rows really are there for the right workspace
+AssertionError: expected 1 to be +0 // Object.is equality
+ FAIL  |integration| apps/api/test/integration/isolation.test.ts > schema > every non-platform table follows the business-table rules
+AssertionError:   - notes: has no FOR ALL policy comparing org_id to app.org_id (USING and WITH CHECK)
+  - notes: has an extra permissive policy notes_org_isolation, which widens access: expected [ { table: 'notes', …(1) }, …(1) ] to deeply equal []
+ FAIL  |integration| apps/api/test/integration/isolation.test.ts > the suite can see a broken policy (mutation tests) > the route walk fails when the notes policy is broken, and passes again once it is restored
+AssertionError: expected false to be true // Object.is equality
+      Tests  6 failed | 7 passed (13)
