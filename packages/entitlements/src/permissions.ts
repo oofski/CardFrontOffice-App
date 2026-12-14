@@ -103,7 +103,10 @@ export const PERMISSIONS = {
   'schedule.manage': { label: 'Build the staff schedule', group: 'People', feature: 'people.schedule' },
   'timeclock.use': { label: 'Clock in and out', group: 'People', feature: 'people.timeClock' },
   'payroll.export': { label: 'Export payroll', group: 'People', feature: 'people.payrollExport' },
-  'messages.use': { label: 'Team messages', group: 'People', feature: 'people.messages' }
+  'messages.use': { label: 'Team messages', group: 'People', feature: 'people.messages' },
+  'messages.broadcast': { label: 'Start conversations and message everyone', group: 'People', feature: 'people.messages' },
+  // Owner only by default (left out of Admin below): what people are paid is granted on purpose, never by rank.
+  'pay.manage': { label: 'See and set what people are paid', group: 'People', feature: 'people.payrollExport' }
 } as const satisfies Record<string, PermissionDef>
 
 export type PermissionKey = keyof typeof PERMISSIONS
@@ -117,7 +120,7 @@ const ALL = PERMISSION_KEYS
 
 const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
   owner: ALL,
-  admin: ALL.filter((p) => p !== 'billing.manage' && p !== 'workspace.delete' && p !== 'support.manage'),
+  admin: ALL.filter((p) => p !== 'billing.manage' && p !== 'workspace.delete' && p !== 'support.manage' && p !== 'pay.manage'),
   manager: [
     'members.view',
     'notes.view',
@@ -142,7 +145,8 @@ const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
     'pricing.use',
     'schedule.manage',
     'timeclock.use',
-    'messages.use'
+    'messages.use',
+    'messages.broadcast'
   ],
   sales: ['notes.view', 'notes.write', 'inventory.view', 'contacts.view', 'orders.writeOwn', 'pricing.use', 'sellingDesk.use', 'timeclock.use', 'messages.use'],
   packer: ['notes.view', 'shipping.view', 'shipping.pack', 'inventory.receive', 'timeclock.use', 'messages.use'],
