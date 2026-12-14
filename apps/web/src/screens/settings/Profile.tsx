@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { normalizeWorkspaceCode, workspaceCodeProblem, workspaceTitle } from '@cfo/domain'
 import { Button, Card, CenterLoader, Field, Input, Notice } from '@cfo/ui'
@@ -18,9 +19,10 @@ interface Profile {
 /** Workspace profile: name, logo (stored in R2 under org/{orgId}/logo/), time zone. */
 export function ProfileSettings() {
   const ws = useWorkspace()
+  const canView = usePermission('settings.view')
   const canManage = usePermission('settings.manage')
   const qc = useQueryClient()
-  const profile = useQuery({ queryKey: ['ws', ws.org.slug, 'profile'], queryFn: () => api.get<Profile>(orgApi(ws.org.slug, '/settings/profile')) })
+  const profile = useQuery({ queryKey: ['ws', ws.org.slug, 'profile'], queryFn: () => api.get<Profile>(orgApi(ws.org.slug, '/settings/profile')), enabled: canView })
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [timeZone, setTimeZone] = useState('')
@@ -55,6 +57,14 @@ export function ProfileSettings() {
   })
   const removeLogo = useMutation({ mutationFn: () => api.del(orgApi(ws.org.slug, '/settings/logo')), onSuccess: refresh })
 
+  // Here only to adjust roles: the workspace details are not theirs to see.
+  if (!canView) {
+    return (
+      <Notice tone="neutral">
+        You can adjust roles here. Open the <Link to="/$orgSlug/settings/roles" params={{ orgSlug: ws.org.slug }}>Roles</Link> tab.
+      </Notice>
+    )
+  }
   if (profile.isLoading || !profile.data) return <CenterLoader />
 
   const submit = (e: FormEvent): void => {
