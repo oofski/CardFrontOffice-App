@@ -1,2 +1,6 @@
-/** People: pure logic shared by the API and the screens. Prefix exports so modules never collide. */
-export {}
+/** PEOPLE module logic: the schedule, pay periods and overtime, pay, payroll sign-off, messages and exports. */
+export * from './schedule'
+export * from './payroll'
+export * from './signoff'
+export * from './messages'
+export * from './csv'

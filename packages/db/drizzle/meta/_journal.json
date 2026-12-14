@@ -43,6 +43,13 @@
       "when": 1797235007241,
       "tag": "0005_home_and_history",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797291302998,
+      "tag": "0006_people",
+      "breakpoints": true
     }
   ]
 }
