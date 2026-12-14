@@ -1,11 +1,10 @@
-# Every pull request and every push to main must pass all five: typecheck,
-# lint, unit, integration (real Postgres 16 and MinIO) and Playwright.
+# Every pull request and every push must pass all five: typecheck, lint,
+# unit, integration (real Postgres 16 and MinIO) and Playwright.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
