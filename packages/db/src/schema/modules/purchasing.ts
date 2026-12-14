@@ -17,9 +17,9 @@ import { inventoryProducts, stockLocations } from './inventory'
  * types it; a line's money is that price shared over its units exactly
  * (poLineTotalCents in @cfo/domain).
  *
- * WHERE UNITS GO. A line (or a split of it) goes to a stock location, where it
- * is received into stock, or drop-ships to a customer and never touches the
- * shelf. Both columns null on a line or split means "same as the order". On
+ * WHERE UNITS GO. A line goes to a stock location, where it is received into
+ * stock, or drop-ships to a customer and never touches the shelf. Both
+ * columns null on a line means "same as the order". On
  * the order itself, a drop contact makes the whole order a drop-ship; a
  * location (or neither, meaning the default shelf) brings it in.
  */
@@ -86,11 +86,11 @@ export const purchaseOrderLines = pgTable(
     unitPriceCents: cents('unit_price_cents').notNull().default(0),
     /** No price yet: received at no cost and priced later. */
     pricePending: boolean('price_pending').notNull().default(false),
-    /** Null: the order's. */
+    /** Null: the order's supplier, and the order's destination. */
     supplierId: uuid('supplier_id').references(() => contacts.id, { onDelete: 'set null' }),
     locationId: uuid('location_id').references(() => stockLocations.id, { onDelete: 'restrict' }),
     dropContactId: uuid('drop_contact_id').references(() => contacts.id, { onDelete: 'set null' }),
-    /** Units checked in so far (all splits). */
+    /** Units checked in so far. */
     qtyReceived: integer('qty_received').notNull().default(0),
     receivedAt: timestamp('received_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
@@ -100,30 +100,6 @@ export const purchaseOrderLines = pgTable(
     index('purchase_order_lines_org_product_idx').on(t.orgId, t.productId),
     orgIsolation('purchase_order_lines')
   ]
-)
-
-/** A line divided between places (and suppliers). An unsplit line has none. */
-export const purchaseOrderAllocations = pgTable(
-  'purchase_order_allocations',
-  {
-    id: idColumn(),
-    orgId: orgIdColumn(),
-    poId: uuid('po_id')
-      .notNull()
-      .references(() => purchaseOrders.id, { onDelete: 'cascade' }),
-    poLineId: uuid('po_line_id')
-      .notNull()
-      .references(() => purchaseOrderLines.id, { onDelete: 'cascade' }),
-    quantity: integer('quantity').notNull(),
-    supplierId: uuid('supplier_id').references(() => contacts.id, { onDelete: 'set null' }),
-    locationId: uuid('location_id').references(() => stockLocations.id, { onDelete: 'restrict' }),
-    dropContactId: uuid('drop_contact_id').references(() => contacts.id, { onDelete: 'set null' }),
-    position: integer('position').notNull().default(0),
-    qtyReceived: integer('qty_received').notNull().default(0),
-    receivedAt: timestamp('received_at', { withTimezone: true }),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-  },
-  (t) => [index('purchase_order_allocations_org_id_idx').on(t.orgId, t.poLineId), orgIsolation('purchase_order_allocations')]
 )
 
 /**
@@ -141,16 +117,13 @@ export const poLineReceipts = pgTable(
     poLineId: uuid('po_line_id')
       .notNull()
       .references(() => purchaseOrderLines.id, { onDelete: 'cascade' }),
-    allocationId: uuid('allocation_id'),
     locationId: uuid('location_id')
       .notNull()
       .references(() => stockLocations.id, { onDelete: 'restrict' }),
     quantity: integer('quantity').notNull(),
     looseUnits: integer('loose_units'),
-    /** What these units were costed at on the shelf (the line's price, plus a case adjustment's share). */
+    /** What these units were costed at on the shelf (their slice of the line's price, plus case adjustments' share). */
     costCents: cents('cost_cents').notNull(),
-    /** The case adjustment these units carry, if any. */
-    adjustmentId: uuid('adjustment_id'),
     /** The inventory ledger row (receiveStock's transactionId) and the layer it opened. */
     transactionId: uuid('transaction_id').notNull(),
     lotId: uuid('lot_id').notNull(),
@@ -297,7 +270,6 @@ export const receivingLabelUnits = pgTable(
 export const PURCHASING_TABLES = [
   'purchase_orders',
   'purchase_order_lines',
-  'purchase_order_allocations',
   'po_line_receipts',
   'purchase_order_payments',
   'purchase_order_adjustments',

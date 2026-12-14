@@ -240,7 +240,7 @@ export const MODULE_PERMISSIONS: Record<ModuleKey, readonly PermissionKey[] | nu
   shipping: ['shipping.view'],
   contacts: ['contacts.view'],
   inventory: ['inventory.view'],
-  purchasing: ['purchasing.view'],
+  purchasing: ['purchasing.view', 'inventory.receive'],
   sales: ['orders.view', 'orders.writeOwn'],
   quickbooks: ['quickbooks.manage'],
   finance: ['finance.view'],
