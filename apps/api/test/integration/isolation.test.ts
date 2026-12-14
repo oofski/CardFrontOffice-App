@@ -178,7 +178,9 @@ describe('schema', () => {
   })
 
   it('knows every business table', () => {
-    expect([...BUSINESS_TABLES].sort()).toEqual(['counters', 'notes'])
+    // The core tables are always there; each module adds its own list, once.
+    expect(BUSINESS_TABLES).toEqual(expect.arrayContaining(['counters', 'notes']))
+    expect(new Set(BUSINESS_TABLES).size).toBe(BUSINESS_TABLES.length)
   })
 })
 
