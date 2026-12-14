@@ -256,3 +256,7 @@
 .stacked-list li { flex-direction: column; align-items: flex-start; gap: 1px; }
 .bars-tip.at-start { transform: translate(-12px, -100%); }
 .bars-tip.at-end { transform: translate(calc(-100% + 12px), -100%); }
+
+/* Module kit: a count on a tab. */
+.tab-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-size: 11.5px; line-height: 18px; text-align: center; font-weight: 600; }
+.tab.active .tab-badge { background: var(--brand-soft); color: var(--brand-700); }

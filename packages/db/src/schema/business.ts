@@ -41,10 +41,21 @@ export const orgIsolation = (table: string) =>
     withCheck: ORG_ISOLATION_SQL
   })
 
-const id = () =>
+/** A UUIDv7 primary key, minted by the app (newId). */
+export const idColumn = () =>
   uuid('id')
     .primaryKey()
     .$defaultFn(() => newId())
+const id = idColumn
+
+/** created_at / updated_at, the second kept current by Drizzle on every update. */
+export const timestampColumns = () => ({
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date())
+})
 
 /**
  * Per-workspace counters for human-readable numbers (SO-1042). One row per
@@ -90,6 +101,6 @@ export const notes = pgTable(
   ]
 )
 
-/** Every business table, for the isolation suite. Keep in step with the definitions above. */
-export const BUSINESS_TABLES = ['counters', 'notes'] as const
+/** The core business tables. Module tables are in ./modules; BUSINESS_TABLES (./index) joins both. */
+export const CORE_BUSINESS_TABLES = ['counters', 'notes'] as const
 

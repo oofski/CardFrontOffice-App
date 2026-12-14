@@ -2,8 +2,9 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { BUSINESS_TABLES } from '../../../../packages/db/src/schema'
 import { testAppUrl, testOwnerUrl } from '../../../../tests/support/db'
-import { addMember, createTestApp, ownerWithWorkspace, setPlan, uniqueSlug, type Client, type TestApp } from '../../../../tests/support/harness'
+import { addMember, createTestApp, ownerWithWorkspace, setAddOns, setPlan, uniqueSlug, type Client, type TestApp } from '../../../../tests/support/harness'
 import { describeProblems, rawQueryProblems, schemaProblems } from '../../../../tests/support/isolation'
+import { MODULE_FIXTURES } from './fixtures'
 
 /**
  * THE ISOLATION SUITE. It blocks a release when it fails.
@@ -32,8 +33,12 @@ beforeAll(async () => {
   t = await createTestApp()
   A = await ownerWithWorkspace(t.app, 'Alpha Breaks', uniqueSlug('alpha'))
   B = await ownerWithWorkspace(t.app, 'Bravo Wholesale', uniqueSlug('bravo'))
-  // Team, so A has room for a packer AND an open invitation.
-  await setPlan(A.orgId, 'team')
+  // Enterprise with every add-on, on BOTH sides: every module's routes must be
+  // open to B, or a 403 for a locked feature would hide a leak behind the gate.
+  for (const w of [A, B]) {
+    await setPlan(w.orgId, 'enterprise')
+    await setAddOns(w.orgId, { website: true, pricing: true })
+  }
 
   // Records in A for B to reach for.
   const note = await A.client.post(`/api/o/${A.slug}/notes`, { body: 'Alpha private note' })
@@ -45,6 +50,9 @@ beforeAll(async () => {
   ids.invitationId = inv.body.id
   // And some in B, so "zero rows" is not trivially true.
   await B.client.post(`/api/o/${B.slug}/notes`, { body: 'Bravo note' })
+
+  // Every module's records in A (and some in B), in module order.
+  for (const fixture of MODULE_FIXTURES) await fixture({ t, A, B, ids, bodies: BODIES })
 })
 
 afterAll(async () => {

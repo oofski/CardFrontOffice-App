@@ -37,6 +37,7 @@ export const MODULE_KEYS = [
   'home',
   'streaming',
   'shipping',
+  'contacts',
   'inventory',
   'purchasing',
   'sales',
@@ -70,6 +71,7 @@ export const MODULES: Record<ModuleKey, ModuleInfo> = {
   home: { key: 'home', label: 'Home', path: '', order: 0, phase: 2, description: "Tonight's show, what still needs packing, and (from Solo) the business dashboard." },
   streaming: { key: 'streaming', label: 'Streaming', path: 'streaming', order: 10, phase: 2, description: 'Shows and breaks at real cost, giveaways, the Whatnot ledger, profit per break and the break planner.' },
   shipping: { key: 'shipping', label: 'Shipping', path: 'shipping', order: 20, phase: 2, description: 'Packing-slip upload, pick lists, the packing bench with photos, and show reports.' },
+  contacts: { key: 'contacts', label: 'Contacts', path: 'contacts', order: 25, phase: 3, description: 'Customers and suppliers in one address book, with terms, notes and history.' },
   inventory: { key: 'inventory', label: 'Inventory', path: 'inventory', order: 30, phase: 3, description: 'Cases, boxes and part-cases at FIFO cost, scanning, labels and stock locations.' },
   purchasing: { key: 'purchasing', label: 'Purchase orders', path: 'purchasing', order: 40, phase: 3, description: 'Purchase orders, receiving at the right cost, suppliers and supplier payments.' },
   sales: { key: 'sales', label: 'Sales orders', path: 'sales', order: 50, phase: 4, description: 'Sales orders, invoices, payments and terms, drop-ship and consignment tracking.' },
@@ -126,6 +128,9 @@ export const FEATURES = {
   'inventory.scanning': { module: 'inventory', label: 'Scanning', plans: SOLO_UP },
   'inventory.labels': { module: 'inventory', label: 'Labels', plans: SOLO_UP },
   'inventory.locations': { module: 'inventory', label: 'Stock locations', plans: SOLO_UP },
+
+  // Contacts
+  'contacts.directory': { module: 'contacts', label: 'Customers and suppliers', plans: SOLO_UP },
 
   // Purchase orders
   'purchasing.orders': { module: 'purchasing', label: 'Purchase orders', plans: SOLO_UP },

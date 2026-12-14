@@ -79,6 +79,7 @@ const settingsMembers = createRoute({ getParentRoute: () => settings, path: '/me
 const settingsRoles = createRoute({ getParentRoute: () => settings, path: '/roles', component: RolesSettings })
 const settingsSupport = createRoute({ getParentRoute: () => settings, path: '/support', component: SupportSettings })
 const moduleRoute = createRoute({ getParentRoute: () => org, path: '/$module', component: ModulePage })
+const moduleSubRoute = createRoute({ getParentRoute: () => org, path: '/$module/$', component: ModulePage })
 
 const routeTree = root.addChildren([
   index,
@@ -91,7 +92,7 @@ const routeTree = root.addChildren([
   welcome,
   account,
   admin.addChildren([adminIndex, adminClients, adminFollowUps, adminNew, adminDetail, adminAudit, adminFlags, adminOutbox, adminErrors]),
-  org.addChildren([orgHome, notes, upgrade, settings.addChildren([settingsProfile, settingsMembers, settingsRoles, settingsSupport]), moduleRoute])
+  org.addChildren([orgHome, notes, upgrade, settings.addChildren([settingsProfile, settingsMembers, settingsRoles, settingsSupport]), moduleRoute, moduleSubRoute])
 ])
 
 export const router = createRouter({ routeTree, defaultPreload: false, scrollRestoration: true })

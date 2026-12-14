@@ -160,6 +160,19 @@ export function uniqueSlug(prefix: string): string {
 }
 
 /** Put a workspace on a plan directly (as the owner role), for tests that need more than Break Desk. */
+/** Switch add-ons on or off for a workspace, as billing would. */
+export async function setAddOns(orgId: string, addOns: Record<string, boolean>): Promise<void> {
+  const { default: pgMod } = await import('pg')
+  const { testOwnerUrl } = await import('./db')
+  const c = new pgMod.Client({ connectionString: testOwnerUrl() })
+  await c.connect()
+  try {
+    await c.query(`update subscriptions set add_ons = $2::jsonb where org_id = $1`, [orgId, JSON.stringify(addOns)])
+  } finally {
+    await c.end()
+  }
+}
+
 export async function setPlan(orgId: string, plan: string): Promise<void> {
   const { default: pgMod } = await import('pg')
   const { testOwnerUrl } = await import('./db')

@@ -14,7 +14,7 @@ const root = path.resolve(import.meta.dirname, '..')
 const ownerBase = process.env.DATABASE_URL ?? 'postgres://cfo_owner:cfo_owner@localhost:5432/cfo'
 const appPassword = process.env.APP_DB_PASSWORD ?? 'app_user'
 const PORT = process.env.E2E_PORT ?? '3100'
-const DB = 'cfo_e2e'
+const DB = process.env.E2E_DB ?? 'cfo_e2e'
 
 const withDb = (url: string, db: string, user?: string, password?: string): string => {
   const u = new URL(url)

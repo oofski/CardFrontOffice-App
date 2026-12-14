@@ -78,20 +78,32 @@ trusting it.
 
 ## Adding a module (Phase 2 onwards)
 
-Copy the shape of `apps/api/src/modules/notes/routes.ts`:
+Every module already has its slot; fill your own files and nothing else
+unless you must. RM is the template for logic and screens; port it into these
+rules (cents not floats, org_id everywhere, invented examples only).
 
-- Table in `packages/db/src/schema/business.ts` with `orgId`, an index,
-  `orgIsolation(name)` and org-scoped uniques; add it to `BUSINESS_TABLES`;
-  then `pnpm db:generate` and read the generated SQL. `finalize` forces RLS
-  on every table that has it enabled.
-- A fixture for each new route id in `isolation.test.ts`.
-- Routes with `r.route({ method, url, feature, permission, handler })`.
-  Every write calls `ctx.audit(...)` with before and after; outside
-  production a write that forgets returns 500 on purpose. A write that truly
-  has nothing to audit says why in `noAuditBecause`.
-- Feature keys and limits in `packages/entitlements` (`FEATURES`, `PLANS`,
-  `MODULE_PERMISSIONS`). The sidebar shows a module only when the plan has it
-  and the person's role can open it; otherwise the Upgrade panel.
+- **Tables**: `packages/db/src/schema/modules/<module>.ts`. Use `idColumn()`,
+  `orgIdColumn()`, `timestampColumns()` and `orgIsolation('<table>')` from
+  `../business`; an `<table>_org_id_idx` index; org_id in every unique key; list
+  each table in that file's `<MODULE>_TABLES`. Then `pnpm db:generate` and read
+  the SQL. `finalize` forces RLS on every table that has it enabled.
+- **Routes**: `apps/api/src/modules/<module>/routes.ts`, shape of
+  `modules/notes/routes.ts`: `r.route({ method, url, feature, permission,
+  handler })`. Every write calls `ctx.audit(...)` with before and after;
+  outside production a write that forgets returns 500 on purpose. A write that
+  truly has nothing to audit says why in `noAuditBecause`.
+- **Isolation fixture**: `apps/api/test/integration/fixtures/<module>.ts`
+  creates one of each record in workspace A and sets `ids.<param>` for every
+  route param, plus `bodies['PATCH /url']` for writes that validate.
+- **Pure logic** (totals, FIFO, statuses, words): `packages/domain/src/<module>/`,
+  with names prefixed so modules never collide.
+- **Screens**: `apps/web/src/modules/<module>/index.tsx` is the module's root;
+  set `export const ready = true` when it has real screens. Sub-pages come
+  from `useSubPath()`, links from `<SubLink to="products/123">`, tabs from
+  `<ModuleTabs>` (`apps/web/src/modules/kit.tsx`).
+- Feature keys and permissions in `packages/entitlements` (`FEATURES`, `PLANS`,
+  `PERMISSIONS`, `MODULE_PERMISSIONS`). The sidebar shows a module only when the
+  plan has it and the person's role can open it; otherwise the Upgrade panel.
 - Never write `where org_id = ...` as the safety net. Postgres adds it.
 
 ## Web app rules

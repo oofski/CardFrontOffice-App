@@ -81,6 +81,9 @@ export const PERMISSIONS = {
   'purchasing.view': { label: 'See purchase orders', group: 'Stock & buying', feature: 'purchasing.orders' },
   'purchasing.manage': { label: 'Raise and edit purchase orders', group: 'Stock & buying', feature: 'purchasing.orders' },
   'costs.view': { label: 'See purchase costs', group: 'Stock & buying' },
+  'contacts.view': { label: 'See customers and suppliers', group: 'Stock & buying', feature: 'contacts.directory' },
+  'contacts.manage': { label: 'Add and edit customers and suppliers', group: 'Stock & buying', feature: 'contacts.directory' },
+  'supplierShops.manage': { label: 'Buy from supplier shops on running tabs', group: 'Stock & buying', feature: 'supplierShops.buying' },
 
   // Selling & money
   'orders.view': { label: 'See all sales orders', group: 'Selling & money', feature: 'sales.orders' },
@@ -92,6 +95,9 @@ export const PERMISSIONS = {
   'quickbooks.manage': { label: 'Connect and run QuickBooks', group: 'Selling & money', feature: 'quickbooks.sync' },
   'exports.run': { label: 'Export data to spreadsheets', group: 'Selling & money' },
   'sellingDesk.use': { label: 'Use the selling desk and holds', group: 'Selling & money', feature: 'team.sellingDesk' },
+  'corrections.make': { label: 'Correct closed records (owner corrections)', group: 'Selling & money', feature: 'corrections.ownerCorrections' },
+  'website.manage': { label: 'Run the website store and its orders', group: 'Selling & money', feature: 'website.store' },
+  'pricing.use': { label: 'Look up eBay sold prices', group: 'Selling & money', feature: 'pricing.soldPrices' },
 
   // People
   'schedule.manage': { label: 'Build the staff schedule', group: 'People', feature: 'people.schedule' },
@@ -127,21 +133,25 @@ const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
     'purchasing.view',
     'purchasing.manage',
     'costs.view',
+    'contacts.view',
+    'contacts.manage',
     'orders.view',
     'orders.write',
     'orders.writeOwn',
     'sellingDesk.use',
+    'pricing.use',
     'schedule.manage',
     'timeclock.use',
     'messages.use'
   ],
-  sales: ['notes.view', 'notes.write', 'inventory.view', 'orders.writeOwn', 'sellingDesk.use', 'timeclock.use', 'messages.use'],
+  sales: ['notes.view', 'notes.write', 'inventory.view', 'contacts.view', 'orders.writeOwn', 'pricing.use', 'sellingDesk.use', 'timeclock.use', 'messages.use'],
   packer: ['notes.view', 'shipping.view', 'shipping.pack', 'inventory.receive', 'timeclock.use', 'messages.use'],
   bookkeeper: [
     'notes.view',
     'notes.write',
     'orders.view',
     'costs.view',
+    'contacts.view',
     'payments.manage',
     'finance.view',
     'finance.manage',
@@ -224,6 +234,7 @@ export const MODULE_PERMISSIONS: Record<ModuleKey, readonly PermissionKey[] | nu
   home: null,
   streaming: ['streaming.view'],
   shipping: ['shipping.view'],
+  contacts: ['contacts.view'],
   inventory: ['inventory.view'],
   purchasing: ['purchasing.view'],
   sales: ['orders.view', 'orders.writeOwn'],
@@ -232,10 +243,10 @@ export const MODULE_PERMISSIONS: Record<ModuleKey, readonly PermissionKey[] | nu
   team: ['sellingDesk.use'],
   people: ['schedule.manage', 'timeclock.use', 'payroll.export', 'messages.use'],
   history: ['history.view'],
-  supplier_shops: ['purchasing.view'],
-  corrections: ['finance.manage'],
-  website: ['settings.manage'],
-  pricing: ['inventory.view'],
+  supplier_shops: ['supplierShops.manage'],
+  corrections: ['corrections.make'],
+  website: ['website.manage'],
+  pricing: ['pricing.use'],
   notes: ['notes.view']
 }
 

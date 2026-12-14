@@ -8,6 +8,7 @@ import { signOutAndLeave } from '../lib/auth'
 import { moduleState, useMe, useWorkspaceQuery, WorkspaceProvider } from '../lib/session'
 import type { Me, WorkspaceContext } from '../lib/types'
 import { TwoFactorSetup } from '../screens/TwoFactorSetup'
+import { MODULE_SCREENS } from '../modules/registry'
 import { GoToSignIn, NotFound } from './Root'
 
 const SIDEBAR_MODULES = (Object.values(MODULES) as Array<(typeof MODULES)[ModuleKey]>).filter((m) => m.key !== 'home').sort((a, b) => a.order - b.order)
@@ -124,7 +125,7 @@ function Sidebar({ me, ws }: { me: Me; ws: WorkspaceContext }) {
           ) : (
             <Link key={m.key} to="/$orgSlug/$module" params={{ orgSlug: slug, module: m.path }} className="nav-link">
               {m.label}
-              {m.phase > 1 ? <span className="nav-soon">soon</span> : null}
+              {!MODULE_SCREENS[m.key]?.ready ? <span className="nav-soon">soon</span> : null}
             </Link>
           )
         )}
