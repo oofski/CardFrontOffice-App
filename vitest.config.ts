@@ -12,7 +12,10 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['packages/*/test/**/*.test.ts', 'apps/*/test/unit/**/*.test.ts', 'tests/unit/**/*.test.ts']
+          include: ['packages/*/test/**/*.test.ts', 'apps/*/test/unit/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+          // Tests that need Postgres live under test/integration and run in the
+          // integration project; the unit job has no database.
+          exclude: ['**/node_modules/**', 'packages/*/test/integration/**']
         }
       },
       {
