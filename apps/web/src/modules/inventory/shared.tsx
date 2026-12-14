@@ -120,6 +120,7 @@ export function TxnTable({ rows, showProduct = true, onChanged }: { rows: TxnRow
   const reversible = (t: TxnRow) => access.manage && t.type !== 'reversal' && !t.reversedById && (!t.sourceKind || ['manual', 'counter_sale', 'transfer', 'scan', 'opening', 'count', 'incoming'].includes(t.sourceKind))
   return (
     <>
+      <div className="table-scroll">
       <table className="table inv-cards" data-testid="txn-table">
         <thead>
           <tr>
@@ -129,15 +130,15 @@ export function TxnTable({ rows, showProduct = true, onChanged }: { rows: TxnRow
             <th className="inv-num">Change</th>
             <th>Where</th>
             {access.costs ? <th className="inv-num">Cost</th> : null}
-            <th>Who</th>
             {access.manage ? <th /> : null}
           </tr>
         </thead>
         <tbody>
           {rows.map((t) => (
             <tr key={t.id} className={t.reversedById ? 'dim' : ''}>
-              <td className="nowrap muted" data-label="When">
-                {formatInstant(t.createdAt, ws.org.timeZone)}
+              <td className="muted" data-label="When">
+                <span className="nowrap">{formatInstant(t.createdAt, ws.org.timeZone)}</span>
+                {t.actorName ? <span className="inv-sub">by {t.actorName}</span> : null}
               </td>
               {showProduct ? (
                 <td>
@@ -149,7 +150,7 @@ export function TxnTable({ rows, showProduct = true, onChanged }: { rows: TxnRow
               <td data-label="What">
                 {t.typeLabel} {t.reversedById ? <Badge>Reversed</Badge> : null}
                 {t.reason ? <span className="inv-sub">{t.reason}</span> : null}
-                {t.counterparty ? <span className="inv-sub">{t.counterparty}</span> : null}
+                {t.counterparty && !(t.reason ?? '').includes(t.counterparty) ? <span className="inv-sub">{t.counterparty}</span> : null}
               </td>
               <td className={`inv-num ${t.quantityChange > 0 ? 'inv-pos' : t.quantityChange < 0 ? 'inv-neg' : ''}`} data-label="Change">
                 {t.quantityChange > 0 ? '+' : ''}
@@ -161,9 +162,6 @@ export function TxnTable({ rows, showProduct = true, onChanged }: { rows: TxnRow
                   {money(t.costCents)}
                 </td>
               ) : null}
-              <td className="muted" data-label="Who">
-                {t.actorName ?? '—'}
-              </td>
               {access.manage ? (
                 <td className="inv-cell-action" style={{ textAlign: 'right' }}>
                   {reversible(t) ? (
@@ -177,6 +175,7 @@ export function TxnTable({ rows, showProduct = true, onChanged }: { rows: TxnRow
           ))}
         </tbody>
       </table>
+      </div>
       {reversing ? (
         <Modal
           title="Reverse this movement?"

@@ -158,7 +158,7 @@ describe('stock count from a sheet', () => {
 
     const sheetOut = await A.client.get(`${inv}/counts-sheet`)
     expect(sheetOut.headers['content-type']).toContain('text/tab-separated-values')
-    expect(sheetOut.text ?? JSON.stringify(sheetOut.body)).toContain('Demo Count Alpha')
+    expect(typeof sheetOut.body === 'string' ? sheetOut.body : JSON.stringify(sheetOut.body)).toContain('Demo Count Alpha')
   })
 })
 

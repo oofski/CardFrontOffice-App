@@ -151,7 +151,7 @@ export function ProductPage({ id }: { id: string }) {
                       <th>Where</th>
                       <th>From</th>
                       <th className="inv-num">Left</th>
-                      <th className="inv-num">Each</th>
+                      <th className="inv-num">{p.unitType === 'case' && p.boxesPerCase ? 'Per box' : 'Each'}</th>
                       <th className="inv-num">Total</th>
                     </tr>
                   </thead>
@@ -164,7 +164,7 @@ export function ProductPage({ id }: { id: string }) {
                         <td className="inv-num" data-label="Left">
                           {l.qtyText}
                         </td>
-                        <td className="inv-num" data-label="Each">
+                        <td className="inv-num" data-label={p.unitType === 'case' && p.boxesPerCase ? 'Per box' : 'Each'}>
                           {money(l.unitCostCents)}
                           {l.costRemainingCents === 0 ? (
                             <>

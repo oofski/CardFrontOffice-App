@@ -42,7 +42,7 @@ export function registerInventoryRoutes(r: OrgRouter, deps: ModuleDeps): void {
     }
   })
   registerContactReferences({
-    label: 'stock layers bought from them',
+    label: 'stock lots bought from them',
     count: async (tx, ids) => {
       const rows = await tx
         .select({ id: inventoryLots.supplierId, n: sql<number>`count(*)::int` })

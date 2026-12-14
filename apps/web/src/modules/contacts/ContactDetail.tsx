@@ -116,7 +116,7 @@ export function ContactDetail({ id }: { id: string }) {
               <ul className="plain-list">
                 {c.references.map((r) => (
                   <li key={r.label}>
-                    {r.count} {r.label}
+                    {r.label.charAt(0).toUpperCase() + r.label.slice(1)}: <strong>{r.count}</strong>
                   </li>
                 ))}
               </ul>

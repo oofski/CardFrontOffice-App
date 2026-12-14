@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { invCompareSerials, invParseSerial, invSerialStatusWords, invWrapLabelName } from '@cfo/domain'
+import { invCompareSerials, invParseSerial, invProrateCents, invSerialStatusWords, invWrapLabelName } from '@cfo/domain'
 import { caseLabelPrints, inventoryLots, inventoryProducts, inventorySerialEvents, inventorySerials, stockLocations } from '@cfo/db'
 import type { OrgCtx, OrgRouter } from '../../platform/orgRoute'
 import type { ModuleDeps } from '..'
@@ -196,7 +196,15 @@ export function registerSerialRoutes(r: OrgRouter, _deps: ModuleDeps): void {
           .filter((f) => f.parentId === (s.parentId ?? s.id))
           .sort((a, b) => invCompareSerials(a.serial, b.serial))
           .map((f) => ({ ...f, where: invSerialStatusWords(f.status, last.get(f.id)) })),
-        lot: lot ? { ...lot, unitCostCents: lot.qtyReceived ? Math.round(lot.costReceivedCents / lot.qtyReceived) : 0 } : null,
+        // Cost of this one serial: a whole case for a case number, one box otherwise.
+        lot: lot
+          ? {
+              ...lot,
+              unitCostCents: lot.qtyReceived
+                ? invProrateCents(lot.costReceivedCents, s.kind === 'case' ? Math.max(1, s.boxesPerCase ?? 1) : 1, lot.qtyReceived)
+                : 0
+            }
+          : null,
         events: events.map((e) => ({ id: e.id, kind: e.kind, at: e.at, refKind: e.refKind, refId: e.refId, refLabel: e.refLabel, note: e.note, actorName: e.actorName })),
         canCorrect: !(await hasChildren(ctx, s.id)),
         swaps

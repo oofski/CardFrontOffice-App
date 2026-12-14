@@ -169,7 +169,9 @@ function BoxDetail({ id }: { id: string }) {
           {access.costs && d.lot?.unitCostCents !== undefined ? (
             <>
               <dt>Cost</dt>
-              <dd>{money(d.lot.unitCostCents)} a unit</dd>
+              <dd>
+                {money(d.lot.unitCostCents)} {d.serial.kind === 'case' ? 'for the case' : 'for this box'}
+              </dd>
             </>
           ) : null}
         </dl>

@@ -107,3 +107,9 @@
 
 /* A long form inside a dialog scrolls, so its buttons stay on screen. */
 .inv-modal-scroll { max-height: calc(88vh - 150px); overflow-y: auto; margin: -16px; padding: 16px; }
+
+/* Filters sit in one row on a wide screen and stack on a phone. */
+.inv-filters .select { width: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+@media (max-width: 700px) {
+  .inv-filters .select { width: 100%; flex: 1 1 100%; }
+}
