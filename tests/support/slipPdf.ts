@@ -75,8 +75,12 @@ export function buildPdf(pages: string[][]): Buffer {
   return Buffer.from(out, 'latin1')
 }
 
-/** Two invented buyers across two NFL breaks, plus a loose giveaway. */
-export function demoSlipPdf(trackingSuffix = '01'): Buffer {
+/**
+ * Two invented buyers across two NFL breaks, plus a loose giveaway. With
+ * `flagged`, buyer two also has a card whose team the reader cannot match,
+ * which raises one warning for a person to check.
+ */
+export function demoSlipPdf(trackingSuffix = '01', flagged = false): Buffer {
   return buildPdf([
     slipLines({
       handle: 'demo_buyer_one',
@@ -100,7 +104,8 @@ export function demoSlipPdf(trackingSuffix = '01'): Buffer {
       ounces: '3',
       items: [
         { text: 'Break #1 Minnesota Vikings', price: '9.50' },
-        { text: 'Break #2 Philadelphia Eagles', price: '20.00' }
+        { text: 'Break #2 Philadelphia Eagles', price: '20.00' },
+        ...(flagged ? [{ text: 'Break #2 Gotham Rockets', price: '5.00' }] : [])
       ]
     })
   ])
@@ -124,4 +129,9 @@ export function multipart(
   }
   parts.push(Buffer.from(`--${boundary}--\r\n`))
   return { payload: Buffer.concat(parts), headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } }
+}
+
+/** The smallest file that reads as a PNG: the signature and a few bytes. */
+export function tinyPng(seed = 0): Buffer {
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(24, seed)])
 }

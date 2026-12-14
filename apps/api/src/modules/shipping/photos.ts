@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify'
 import { shipPackPhotos } from '@cfo/db'
 import { SHIP_PHOTO_MAX_BYTES, isShipPhotoKind, newId, shipPhotoAddRefusal, shipPhotoExtension, type ShipPhotoKind } from '@cfo/domain'
 import type { OrgCtx, OrgRouter } from '../../platform/orgRoute'
-import { badRequest, notFound } from '../../platform/errors'
+import { HttpError, badRequest, notFound } from '../../platform/errors'
 import { uuidOrNil } from '../../platform/validate'
 import { orgKey, sniffImage, type Storage } from '../../storage'
 import { requireShipment } from './store'
@@ -21,7 +21,21 @@ interface PhotoUpload {
   fileName: string
 }
 
-async function readPhoto(req: FastifyRequest): Promise<PhotoUpload> {
+/**
+ * Read the upload before the transaction opens. A bad upload is not thrown
+ * here: the handler looks the package up first, so a package from another
+ * workspace answers 404 whatever was sent.
+ */
+async function readPhoto(req: FastifyRequest): Promise<PhotoUpload | HttpError> {
+  try {
+    return await readPhotoParts(req)
+  } catch (err) {
+    if (err instanceof HttpError) return err
+    throw err
+  }
+}
+
+async function readPhotoParts(req: FastifyRequest): Promise<PhotoUpload> {
   if (!req.isMultipart()) throw badRequest('Send the photo as a file upload.', 'not_multipart')
   let kind: string | null = null
   let file: { bytes: Buffer; name: string } | null = null
@@ -77,6 +91,7 @@ export function registerPhotoRoutes(r: OrgRouter, storage: Storage): void {
     handler: async (ctx, req, _reply, photo) => {
       const { shipmentId } = req.params as { shipmentId: string }
       const sh = await requireShipment(ctx.tx, shipmentId)
+      if (photo instanceof HttpError) throw photo
       const have = { products: 0, box: 0 }
       for (const p of await ctx.tx.select({ kind: shipPackPhotos.kind }).from(shipPackPhotos).where(eq(shipPackPhotos.shipmentId, sh.id))) {
         if (p.kind === 'products') have.products++

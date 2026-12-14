@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import {
   members,
   shipBreakAssignments,
@@ -110,21 +111,23 @@ export async function loadFloor(ctx: OrgCtx, opts: { showId?: string | null } = 
   const showIds = shows.map((s) => s.id)
   if (!showIds.length) return { shows, breaks: [], customers: [], slots: [], shipments: [], bags: [], claims: [], assignments: [], photoCounts: {}, names: await memberNames(ctx) }
   const sid = opts.showId ?? null
-  const [breaks, customers, slots, shipments, names] = await Promise.all([
-    tx.select().from(shipBreaks).where(sid ? eq(shipBreaks.showId, sid) : undefined),
-    tx.select().from(shipCustomers).where(sid ? eq(shipCustomers.showId, sid) : undefined),
-    tx.select().from(shipTeamSlots).where(sid ? eq(shipTeamSlots.showId, sid) : undefined),
-    tx.select().from(shipShipments).where(sid ? eq(shipShipments.showId, sid) : undefined),
-    memberNames(ctx)
-  ])
+  // One transaction is one connection: queries run one after another.
+  const breaks = await tx.select().from(shipBreaks).where(sid ? eq(shipBreaks.showId, sid) : undefined)
+  const customers = await tx.select().from(shipCustomers).where(sid ? eq(shipCustomers.showId, sid) : undefined)
+  const slots = await tx.select().from(shipTeamSlots).where(sid ? eq(shipTeamSlots.showId, sid) : undefined)
+  const shipments = await tx.select().from(shipShipments).where(sid ? eq(shipShipments.showId, sid) : undefined)
+  const names = await memberNames(ctx)
   const breakIds = breaks.map((b) => b.id)
   const shipmentIds = shipments.map((s) => s.id)
-  const [bags, assignments, claims, photos] = await Promise.all([
-    breakIds.length ? tx.select().from(shipBreakTeamBags).where(inArray(shipBreakTeamBags.breakId, breakIds)) : [],
-    breakIds.length ? tx.select().from(shipBreakAssignments).where(inArray(shipBreakAssignments.breakId, breakIds)) : [],
-    shipmentIds.length ? tx.select().from(shipWorkClaims).where(inArray(shipWorkClaims.shipmentId, shipmentIds)) : [],
-    shipmentIds.length ? tx.select({ shipmentId: shipPackPhotos.shipmentId, kind: shipPackPhotos.kind }).from(shipPackPhotos).where(inArray(shipPackPhotos.shipmentId, shipmentIds)) : []
-  ])
+  // Everything hangs off a show and goes when it goes, so the whole floor needs no filter; one show filters by its rows.
+  const byBreak = (col: AnyPgColumn) => (sid ? inArray(col, breakIds) : undefined)
+  const byShipment = (col: AnyPgColumn) => (sid ? inArray(col, shipmentIds) : undefined)
+  const bags = breakIds.length ? await tx.select().from(shipBreakTeamBags).where(byBreak(shipBreakTeamBags.breakId)) : []
+  const assignments = breakIds.length ? await tx.select().from(shipBreakAssignments).where(byBreak(shipBreakAssignments.breakId)) : []
+  const claims = shipmentIds.length ? await tx.select().from(shipWorkClaims).where(byShipment(shipWorkClaims.shipmentId)) : []
+  const photos = shipmentIds.length
+    ? await tx.select({ shipmentId: shipPackPhotos.shipmentId, kind: shipPackPhotos.kind }).from(shipPackPhotos).where(byShipment(shipPackPhotos.shipmentId))
+    : []
   const photoCounts: ShipFloor['photoCounts'] = {}
   for (const p of photos) {
     const c = (photoCounts[p.shipmentId] ??= { products: 0, box: 0 })

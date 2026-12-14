@@ -80,7 +80,12 @@ const uploadFields = z.object({
   name: z.string().trim().max(120).optional(),
   eventDate: z.string().trim().optional(),
   replaceShowId: z.string().trim().optional(),
-  streamSessionId: z.string().trim().optional()
+  streamSessionId: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'That stream id is not valid.')
+    .optional()
+    .or(z.literal(''))
 })
 
 const CHUNK = 500
@@ -316,7 +321,7 @@ export function registerImportRoutes(r: OrgRouter, storage: Storage): void {
               eventDate,
               filename: file.filename,
               sport: file.dataset.sport,
-              streamSessionId: f.streamSessionId ? uuidOrNil(f.streamSessionId) : null
+              streamSessionId: f.streamSessionId || null
             })
             .returning()
           await writeDataset(ctx, show!.id, file.dataset, { breaks: new Map(), customers: new Map() })
