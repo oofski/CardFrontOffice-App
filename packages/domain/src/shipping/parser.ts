@@ -1131,3 +1131,32 @@ export function shipImportCounts(d: ShipParsedDataset): {
     cardValueCents: d.slots.reduce((n, s) => n + s.priceCents, 0)
   }
 }
+
+/** Text positioned on a page, as a PDF reader reports it. */
+export interface ShipTextItem {
+  x: number
+  y: number
+  s: string
+}
+
+/** Items within this many points of each other vertically are one line. */
+export const SHIP_LINE_TOLERANCE = 2
+
+/** Put a page's text back into lines: top to bottom, then left to right. */
+export function groupIntoLines(items: ShipTextItem[]): string[] {
+  const sorted = [...items].sort((a, b) => b.y - a.y)
+  const buckets: { y: number; row: ShipTextItem[] }[] = []
+  for (const item of sorted) {
+    const last = buckets[buckets.length - 1]
+    if (last && Math.abs(last.y - item.y) <= SHIP_LINE_TOLERANCE) last.row.push(item)
+    else buckets.push({ y: item.y, row: [item] })
+  }
+  return buckets.map(({ row }) =>
+    row
+      .sort((a, b) => a.x - b.x)
+      .map((i) => i.s)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
+}
