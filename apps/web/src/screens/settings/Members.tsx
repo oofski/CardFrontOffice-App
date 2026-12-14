@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ROLES, isRoleKey } from '@cfo/entitlements'
 import { Badge, Button, Card, CenterLoader, CopyButton, Field, Input, Modal, Notice, Select } from '@cfo/ui'
 import { api, errorMessage, orgApi } from '../../lib/api'
 import { formatDate } from '../../lib/format'
-import { useMe, usePermission, useWorkspace } from '../../lib/session'
+import { useEntitlements, useMe, usePermission, useWorkspace } from '../../lib/session'
 import type { Invitation, Member } from '../../lib/types'
 import { NoAccess } from '../workspace/Gates'
+import { rolesQueryKey, type MatrixRow, type RolesResponse } from './Roles'
+import './roles.css'
 
 interface MembersResponse {
   members: Member[]
@@ -22,9 +24,15 @@ export function MembersSettings() {
   const me = useMe()
   const canView = usePermission('members.view')
   const canManage = usePermission('members.manage')
+  const canAccess = usePermission('roles.manage')
+  const editsOn = useEntitlements().can('people.rolesEditor')
   const qc = useQueryClient()
   const base = ['ws', ws.org.slug]
   const members = useQuery({ queryKey: [...base, 'members'], queryFn: () => api.get<MembersResponse>(orgApi(ws.org.slug, '/members')), enabled: canView })
+  // The role lists, for "Via role" in Individual access. Only needed by someone who may give extras.
+  const roles = useQuery({ queryKey: rolesQueryKey(ws.org.slug), queryFn: () => api.get<RolesResponse>(orgApi(ws.org.slug, '/settings/roles')), enabled: canView && canAccess })
+  const [accessFor, setAccessFor] = useState('')
+  const accessRef = useRef<HTMLDivElement>(null)
   const invites = useQuery({ queryKey: [...base, 'invitations'], queryFn: () => api.get<Invitation[]>(orgApi(ws.org.slug, '/invitations')), enabled: canView })
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('packer')
@@ -48,6 +56,12 @@ export function MembersSettings() {
   if (members.isLoading || !members.data) return <CenterLoader />
 
   const { seats, assignableRoles } = members.data
+  // People whose extras this person may change: anyone whose role they could give, never an owner, never themselves.
+  const accessEditable = (m: Member): boolean => canAccess && m.role !== 'owner' && assignableRoles.includes(m.role) && m.userId !== me.data?.user?.id
+  const openAccess = (m: Member): void => {
+    setAccessFor(m.id)
+    requestAnimationFrame(() => accessRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
   const full = seats.limit !== null && seats.used >= seats.limit
   const submit = (e: FormEvent): void => {
     e.preventDefault()
@@ -100,7 +114,8 @@ export function MembersSettings() {
             <Notice tone="error">{errorMessage(changeRole.error)}</Notice>
           </div>
         ) : null}
-        <table className="table">
+        <div className="table-scroll">
+          <table className="table">
           <thead>
             <tr>
               <th>Name</th>
@@ -108,7 +123,7 @@ export function MembersSettings() {
               <th>Role</th>
               <th>Two-step</th>
               <th>Joined</th>
-              {canManage ? <th /> : null}
+              {canManage || canAccess ? <th /> : null}
             </tr>
           </thead>
           <tbody>
@@ -133,12 +148,25 @@ export function MembersSettings() {
                     ) : (
                       m.roleLabel
                     )}
+                    {m.extras?.length ? (
+                      <span className="member-extras">
+                        {' '}
+                        <Badge tone={editsOn ? 'brand' : 'neutral'}>
+                          +{m.extras.length} extra{editsOn ? '' : ', off on this plan'}
+                        </Badge>
+                      </span>
+                    ) : null}
                   </td>
                   <td>{m.twoFactorEnabled ? <Badge tone="success">On</Badge> : <Badge>Off</Badge>}</td>
                   <td className="muted nowrap">{formatDate(m.joinedAt, ws.org.timeZone)}</td>
-                  {canManage ? (
-                    <td style={{ textAlign: 'right' }}>
-                      {editable ? (
+                  {canManage || canAccess ? (
+                    <td className="nowrap" style={{ textAlign: 'right' }}>
+                      {accessEditable(m) ? (
+                        <Button size="sm" variant="ghost" onClick={() => openAccess(m)}>
+                          Access
+                        </Button>
+                      ) : null}
+                      {canManage && editable ? (
                         <Button size="sm" variant="ghost" onClick={() => setRemoving(m)}>
                           Remove
                         </Button>
@@ -149,8 +177,22 @@ export function MembersSettings() {
               )
             })}
           </tbody>
-        </table>
+          </table>
+        </div>
       </Card>
+
+      {canAccess && roles.data ? (
+        <div ref={accessRef}>
+          <IndividualAccess
+            people={members.data.members.filter(accessEditable)}
+            matrix={roles.data.matrix}
+            changeable={roles.data.editor.changeable}
+            selectedId={accessFor}
+            onSelect={setAccessFor}
+            onSaved={refresh}
+          />
+        </div>
+      ) : null}
 
       {invites.data?.length ? (
         <Card title="Open invitations" flush>
@@ -204,5 +246,127 @@ export function MembersSettings() {
         </Modal>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * INDIVIDUAL ACCESS: extra permissions for one person on top of their role.
+ * Rows their role already gives are ticked and locked ("Via role"); rows the
+ * person changing them does not hold are locked ("Unavailable"), as are rows
+ * the plan does not include. Extras only add: taking something away from one
+ * person means changing their role.
+ */
+function IndividualAccess({
+  people,
+  matrix,
+  changeable,
+  selectedId,
+  onSelect,
+  onSaved
+}: {
+  people: Member[]
+  matrix: MatrixRow[]
+  changeable: string[]
+  selectedId: string
+  onSelect: (id: string) => void
+  onSaved: () => Promise<unknown>
+}) {
+  const ws = useWorkspace()
+  const selected = people.find((p) => p.id === selectedId) ?? people[0] ?? null
+  const [extras, setExtras] = useState<Set<string>>(new Set())
+  const [done, setDone] = useState<string | null>(null)
+  const savedExtras = selected?.extras
+  // Start again from what is saved whenever the person (or their saved extras) changes.
+  useEffect(() => {
+    setExtras(new Set(savedExtras ?? []))
+  }, [selected?.id, savedExtras])
+  const groups = useMemo(() => {
+    const g: Record<string, MatrixRow[]> = {}
+    for (const row of matrix) (g[row.group] ??= []).push(row)
+    return g
+  }, [matrix])
+  const dirty = useMemo(() => {
+    const before = new Set(savedExtras ?? [])
+    if (before.size !== extras.size) return true
+    for (const p of extras) if (!before.has(p)) return true
+    return false
+  }, [extras, savedExtras])
+  const save = useMutation({
+    mutationFn: (v: { id: string; permissions: string[] }) => api.put(orgApi(ws.org.slug, `/members/${v.id}/permissions`), { permissions: v.permissions }),
+    onSuccess: async () => {
+      await onSaved()
+      setDone(`Updated ${selected?.name.split(' ')[0] ?? 'their'}’s access.`)
+    }
+  })
+
+  if (!people.length) return null
+
+  const toggle = (p: string): void => {
+    setDone(null)
+    setExtras((prev) => {
+      const next = new Set(prev)
+      if (next.has(p)) next.delete(p)
+      else next.add(p)
+      return next
+    })
+  }
+
+  return (
+    <Card title="Individual access">
+      <div className="stack">
+        <p className="muted small" style={{ margin: 0 }}>
+          Give one person extra permissions on top of their role. Extras only add; to take away something a role gives, change their role or the role itself (Settings →
+          Roles). You can only hand out permissions you have yourself.
+        </p>
+        <div className="access-head">
+          <Select aria-label="Person" value={selected?.id ?? ''} onChange={(e) => { setDone(null); onSelect(e.target.value) }}>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {p.roleLabel}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {selected ? (
+          <div data-testid="individual-access">
+            {Object.entries(groups).map(([group, rows]) => (
+              <div key={group}>
+                <div className="access-group">{group}</div>
+                <div className="access-list">
+                  {rows.map((row) => {
+                    const viaRole = row.roles.includes(selected.role)
+                    const granted = extras.has(row.permission)
+                    const locked = viaRole || !row.inPlan || !changeable.includes(row.permission)
+                    const tag = !row.inPlan ? (
+                      <Badge>Not on this plan</Badge>
+                    ) : viaRole ? (
+                      <Badge>Via role</Badge>
+                    ) : !changeable.includes(row.permission) ? (
+                      <Badge>Unavailable</Badge>
+                    ) : granted ? (
+                      <Badge tone="brand">Granted</Badge>
+                    ) : null
+                    return (
+                      <label key={row.permission} className={`access-row ${locked ? 'locked' : ''}`.trim()}>
+                        <input type="checkbox" checked={viaRole || granted} disabled={locked} onChange={() => toggle(row.permission)} />
+                        <span className="access-label">{row.label}</span>
+                        {tag}
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+            <div className="access-foot">
+              {save.isError ? <Notice tone="error">{errorMessage(save.error)}</Notice> : null}
+              {done && !dirty ? <Notice tone="success">{done}</Notice> : null}
+              <Button variant="primary" loading={save.isPending} disabled={!dirty} onClick={() => save.mutate({ id: selected.id, permissions: [...extras] })}>
+                Save access
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </Card>
   )
 }

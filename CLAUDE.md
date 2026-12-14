@@ -31,7 +31,8 @@ answer stays no.
    overrides, release flags, support sessions, audit log, the console's
    client records (`client_profiles`, `client_contacts`, `client_activities`,
    `client_tasks`) and its platform-wide figures (`platform_daily_stats`,
-   totals only, and `platform_errors`, no personal details). Only platform
+   totals only, and `platform_errors`, no personal details), and the roles
+   editor's `role_permission_changes` and `member_permissions`. Only platform
    code (`apps/api/src/routes/*.ts`, `routes/admin`, `platform/`) touches
    them. The client records are staff
    notes ABOUT a client and are never shown to that client; console writes

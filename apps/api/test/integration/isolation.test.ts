@@ -62,7 +62,8 @@ afterAll(async () => {
 /** A body that passes validation for each write route, so the request reaches the lookup. */
 const BODIES: Record<string, unknown> = {
   'PATCH /notes/:noteId': { body: 'edited by the wrong workspace' },
-  'PATCH /members/:memberId': { role: 'packer' }
+  'PATCH /members/:memberId': { role: 'packer' },
+  'PUT /members/:memberId/permissions': { permissions: ['exports.run'] }
 }
 
 async function walkAsB(client: Client, slugForB: string): Promise<string[]> {
@@ -106,6 +107,38 @@ describe('route isolation', () => {
     const r = await A.client.get(`/api/o/${A.slug}/notes/${ids.noteId}`)
     expect(r.status).toBe(200)
     expect(r.body.body).toBe('Alpha private note')
+  })
+})
+
+describe('role edits stay in their workspace', () => {
+  it('workspace B changing its roles and extras never changes workspace A’s permissions', async () => {
+    const aManager = await addMember(t.app, A.client, A.slug, 'manager', 'Alpha Manager')
+    const bManager = await addMember(t.app, B.client, B.slug, 'manager', 'Bravo Manager')
+    const before = (await aManager.client.get(`/api/o/${A.slug}`)).body.permissions as string[]
+    const aRolesBefore = (await A.client.get(`/api/o/${A.slug}/settings/roles`)).body
+
+    // B rewrites its Manager role both ways and gives its manager extras.
+    const edit = await B.client.patch(`/api/o/${B.slug}/settings/roles`, {
+      changes: [
+        { role: 'manager', permission: 'inventory.view', granted: false },
+        { role: 'manager', permission: 'finance.view', granted: true },
+        { role: 'packer', permission: 'exports.run', granted: true }
+      ]
+    })
+    expect(edit.status).toBe(200)
+    expect((await B.client.put(`/api/o/${B.slug}/members/${bManager.memberId}/permissions`, { permissions: ['billing.manage', 'roles.manage'] })).status).toBe(200)
+    const bPerms = (await bManager.client.get(`/api/o/${B.slug}`)).body.permissions as string[]
+    expect(bPerms).toEqual(expect.arrayContaining(['finance.view', 'billing.manage', 'roles.manage']))
+    expect(bPerms).not.toContain('inventory.view')
+
+    // A is exactly as it was: the same manager permissions, the same roles view.
+    expect((await aManager.client.get(`/api/o/${A.slug}`)).body.permissions).toEqual(before)
+    expect((await A.client.get(`/api/o/${A.slug}/settings/roles`)).body).toEqual(aRolesBefore)
+    // And B cannot reach A's people to give them anything.
+    expect((await B.client.put(`/api/o/${B.slug}/members/${aManager.memberId}/permissions`, { permissions: ['exports.run'] })).status).toBe(404)
+    expect((await B.client.put(`/api/o/${A.slug}/members/${aManager.memberId}/permissions`, { permissions: ['exports.run'] })).status).toBe(404)
+    expect((await B.client.patch(`/api/o/${A.slug}/settings/roles`, { changes: [{ role: 'manager', permission: 'finance.view', granted: true }] })).status).toBe(404)
+    expect((await aManager.client.get(`/api/o/${A.slug}`)).body.permissions).toEqual(before)
   })
 })
 

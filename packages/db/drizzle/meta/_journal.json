@@ -64,6 +64,13 @@
       "when": 1797291659217,
       "tag": "0008_contacts_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797291857618,
+      "tag": "0009_roles_editor",
+      "breakpoints": true
     }
   ]
 }

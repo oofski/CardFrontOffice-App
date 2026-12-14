@@ -60,6 +60,8 @@ export interface Member {
   roleLabel: string
   joinedAt: string
   twoFactorEnabled: boolean
+  /** Extra permissions on top of the role (roles editor); switched off on a plan without it. */
+  extras: string[]
 }
 
 export interface Invitation {

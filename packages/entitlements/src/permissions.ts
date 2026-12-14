@@ -176,26 +176,69 @@ export function permissionsForRole(role: string): PermissionKey[] {
   return isRoleKey(role) ? [...ROLE_PERMISSIONS[role]] : []
 }
 
+/**
+ * One change a workspace has made to one of its roles with the roles editor:
+ * the role has this permission here although the default list does not
+ * (granted), or the default list has it and this workspace took it away.
+ */
+export interface RoleChange {
+  role: string
+  permission: string
+  granted: boolean
+}
+
+/**
+ * The feature behind the roles editor. Without it, a workspace's role changes
+ * and per-person extras are kept but count for nothing, so going back to a
+ * plan that has it switches them straight back on.
+ */
+export const ROLE_EDITOR_FEATURE: FeatureKey = 'people.rolesEditor'
+
+/**
+ * What a role grants in one workspace, before the plan has its say: the
+ * default list with that workspace's changes applied. The Owner role is never
+ * changed, whatever is stored. Unknown roles get nothing.
+ */
+export function rolePermissionsWith(role: string, changes: readonly RoleChange[] = []): PermissionKey[] {
+  if (!isRoleKey(role)) return []
+  if (role === 'owner') return [...ROLE_PERMISSIONS.owner]
+  const set = new Set<PermissionKey>(ROLE_PERMISSIONS[role])
+  for (const c of changes) {
+    if (c.role !== role || !isPermissionKey(c.permission)) continue
+    if (c.granted) set.add(c.permission)
+    else set.delete(c.permission)
+  }
+  return PERMISSION_KEYS.filter((p) => set.has(p))
+}
+
 export interface PermissionContext {
   role: string
-  /** Individual extras granted to one person (Team and up, later phases). Additive only. */
+  /** Extra permissions given to this one person (roles editor, Team and up). Additive only. */
   extras?: readonly string[]
+  /** This workspace's changes to its roles (roles editor, Team and up). */
+  roleChanges?: readonly RoleChange[]
   entitlements: Pick<Entitlements, 'features'>
   /** Set while a platform admin is in the workspace through support access. */
   supportAccess?: boolean
 }
 
-/** Permissions no one may use through support access, whatever role they borrow. */
-export const NEVER_DURING_SUPPORT: readonly PermissionKey[] = ['billing.manage', 'workspace.delete', 'support.manage']
+/**
+ * Permissions no one may use through support access, whatever role they
+ * borrow. Changing roles is an account-changing action, like billing.
+ */
+export const NEVER_DURING_SUPPORT: readonly PermissionKey[] = ['billing.manage', 'workspace.delete', 'support.manage', 'roles.manage']
 
 /**
  * The permissions a person actually has in this workspace right now: their
- * role, plus extras, minus anything whose feature the plan does not include,
- * minus what support access withholds.
+ * role as this workspace has adjusted it, plus their extras, minus anything
+ * whose feature the plan does not include, minus what support access
+ * withholds. Role changes and extras only count while the plan includes the
+ * roles editor.
  */
 export function effectivePermissions(ctx: PermissionContext): PermissionKey[] {
-  const set = new Set<PermissionKey>(permissionsForRole(ctx.role))
-  for (const p of ctx.extras ?? []) if (isPermissionKey(p)) set.add(p)
+  const edits = can(ctx.entitlements, ROLE_EDITOR_FEATURE)
+  const set = new Set<PermissionKey>(edits ? rolePermissionsWith(ctx.role, ctx.roleChanges) : permissionsForRole(ctx.role))
+  if (edits) for (const p of ctx.extras ?? []) if (isPermissionKey(p)) set.add(p)
   const out: PermissionKey[] = []
   for (const p of set) {
     const def: PermissionDef = PERMISSIONS[p]

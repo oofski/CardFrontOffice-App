@@ -3,7 +3,6 @@ import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { isValidTimeZone, newId, normalizeWorkspaceCode, workspaceCodeOf, workspaceCodeProblem } from '@cfo/domain'
 import { organizations, supportSessions, users } from '@cfo/db'
-import { roleMatrix, ROLES, ROLE_KEYS } from '@cfo/entitlements'
 import type { OrgRouter } from '../../platform/orgRoute'
 import { badRequest, notFound } from '../../platform/errors'
 import { parse } from '../../platform/validate'
@@ -23,7 +22,7 @@ const supportBody = z.object({ allowSupportAccess: z.boolean() })
 
 export const LOGO_MAX_BYTES = 1024 * 1024
 
-/** Workspace profile, logo, time zone, the roles view and the support-access switch. */
+/** Workspace profile, logo, time zone and the support-access switch. (Roles: roles.ts.) */
 export function registerSettingsRoutes(r: OrgRouter, deps: { storage: Storage }): void {
   r.route({
     method: 'GET',
@@ -111,16 +110,6 @@ export function registerSettingsRoutes(r: OrgRouter, deps: { storage: Storage })
       reply.header('cache-control', 'private, max-age=240')
       return reply.redirect(url, 302)
     }
-  })
-
-  r.route({
-    method: 'GET',
-    url: '/settings/roles',
-    permission: 'settings.view',
-    handler: async () => ({
-      roles: ROLE_KEYS.map((k) => ROLES[k]),
-      matrix: roleMatrix()
-    })
   })
 
   r.route({

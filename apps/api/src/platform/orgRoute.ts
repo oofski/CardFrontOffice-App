@@ -1,10 +1,11 @@
 import { and, eq } from 'drizzle-orm'
 import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods } from 'fastify'
 import { members, organizations, users, withOrg, type Db, type OrgTx } from '@cfo/db/platform'
-import { can, effectivePermissions, type Entitlements, type FeatureKey, type PermissionKey } from '@cfo/entitlements'
+import { can, NEVER_DURING_SUPPORT, type Entitlements, type FeatureKey, type PermissionKey } from '@cfo/entitlements'
 import type { Auth } from '../auth'
 import { writeAudit } from '../audit'
 import { loadEntitlements } from './entitlements'
+import { permissionsFor } from './permissionEdits'
 import { forbidden, HttpError, notFound } from './errors'
 import { readSession, type SessionUser } from './session'
 
@@ -19,7 +20,9 @@ import { readSession, type SessionUser } from './session'
  *      A support-access visit only ever reaches the one workspace it was opened for.
  *   4. Owners without two-step verification are stopped (code two_factor_required),
  *      where the deployment requires two-step (always in production).
- *   5. What the plan allows (feature), then what the role allows (permission).
+ *   5. What the plan allows (feature), then what the role allows (permission):
+ *      the role as this workspace has adjusted it, plus the person's extras
+ *      (permissionEdits.ts, the only place permissions are worked out).
  *   6. withOrg(orgId, userId, ...) and the handler, inside that transaction.
  *
  * Handlers receive `ctx.tx` and never a database handle, so there is no way
@@ -133,10 +136,16 @@ export function createOrgRouter(app: FastifyInstance, deps: OrgRouteDeps) {
     if (opts.feature && !can(entitlements, opts.feature)) {
       throw new HttpError(403, 'not_in_plan', 'That is not included in this workspace’s plan.', { feature: opts.feature })
     }
-    const permissions = effectivePermissions({ role: member.role, entitlements, supportAccess: !!impersonatorId })
+    // The role as this workspace has adjusted it, plus the person's extras (roles editor).
+    const permissions = await permissionsFor(deps.db, { orgId: org.id, member, entitlements, supportAccess: !!impersonatorId })
     if (opts.permission) {
       const needed = Array.isArray(opts.permission) ? opts.permission : [opts.permission]
-      if (!needed.some((p) => permissions.includes(p))) throw forbidden()
+      if (!needed.some((p) => permissions.includes(p))) {
+        if (impersonatorId && needed.every((p) => NEVER_DURING_SUPPORT.includes(p))) {
+          throw forbidden('Support access cannot do that. It is for the workspace’s own people.', 'in_support_access')
+        }
+        throw forbidden()
+      }
     }
     return { session, org, member, entitlements, permissions, impersonatorId, needsTwoFactor }
   }
