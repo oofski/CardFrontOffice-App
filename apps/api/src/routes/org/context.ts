@@ -1,3 +1,4 @@
+import { workspaceCodeOf } from '@cfo/domain'
 import { ROLES, isRoleKey, ROLE_KEYS, assignableRoles } from '@cfo/entitlements'
 import { entitlementsForClient } from '../../platform/entitlements'
 import type { OrgRouter } from '../../platform/orgRoute'
@@ -13,6 +14,7 @@ export function registerContextRoutes(r: OrgRouter): void {
         id: ctx.org.id,
         slug: ctx.org.slug,
         name: ctx.org.name,
+        shortCode: workspaceCodeOf(ctx.org),
         timeZone: ctx.org.timeZone,
         hasLogo: !!ctx.org.logoKey,
         logoVersion: ctx.org.logoKey ? ctx.org.logoKey.split('/').pop() : null

@@ -1,7 +1,7 @@
 import { and, count, eq, gt } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { isThemeKey, isValidTimeZone, slugProblem, THEME_KEYS } from '@cfo/domain'
+import { isThemeKey, isValidTimeZone, mayCreateWorkspace, normalizeWorkspaceCode, slugProblem, THEME_KEYS, workspaceCodeFromName, workspaceCodeOf, workspaceCodeProblem } from '@cfo/domain'
 import { invitations, members, organizations, subscriptions, users, type Db } from '@cfo/db/platform'
 import { isRoleKey, limit, ROLES } from '@cfo/entitlements'
 import type { Auth } from '../auth'
@@ -17,8 +17,16 @@ import { parse } from '../platform/validate'
  * these touch platform tables directly and never a business table.
  */
 
+/** An optional workspace code ("DB"); blank means "from the name". */
+export const workspaceCodeField = z
+  .string()
+  .optional()
+  .transform((v) => (v ? normalizeWorkspaceCode(v) : undefined))
+  .refine((v) => v === undefined || !workspaceCodeProblem(v), 'Use 2 to 6 letters or digits, like DB.')
+
 export const createWorkspaceBody = z.object({
   name: z.string().trim().min(2).max(80),
+  shortCode: workspaceCodeField,
   slug: z.string().trim().toLowerCase(),
   timeZone: z.string().refine(isValidTimeZone, 'Choose a real time zone')
 })
@@ -28,7 +36,7 @@ const preferencesBody = z.object({ theme: z.enum(THEME_KEYS).nullable() })
 /** Insert a workspace, its subscription row and (optionally) its owner, in one transaction. */
 export async function insertWorkspace(
   db: Db,
-  input: { name: string; slug: string; timeZone: string; plan?: string; status?: string; ownerUserId?: string | null; isInternal?: boolean }
+  input: { name: string; shortCode?: string; slug: string; timeZone: string; plan?: string; status?: string; ownerUserId?: string | null; isInternal?: boolean }
 ): Promise<{ id: string; slug: string }> {
   const problem = slugProblem(input.slug)
   if (problem) throw badRequest(problem, 'bad_slug', { field: 'slug' })
@@ -37,7 +45,13 @@ export async function insertWorkspace(
     if (taken.length) throw conflict('That short name is taken. Try another.', 'slug_taken')
     const [org] = await tx
       .insert(organizations)
-      .values({ name: input.name, slug: input.slug, timeZone: input.timeZone, isInternal: input.isInternal ?? false })
+      .values({
+        name: input.name,
+        shortCode: input.shortCode ?? workspaceCodeFromName(input.name),
+        slug: input.slug,
+        timeZone: input.timeZone,
+        isInternal: input.isInternal ?? false
+      })
       .returning({ id: organizations.id, slug: organizations.slug })
     await tx.insert(subscriptions).values({ orgId: org!.id, plan: input.plan ?? 'break_desk', status: input.status ?? 'trialing' })
     if (input.ownerUserId) await tx.insert(members).values({ organizationId: org!.id, userId: input.ownerUserId, role: 'owner' })
@@ -53,12 +67,13 @@ export function registerWorkspaceRoutes(app: FastifyInstance, deps: { db: Db; au
     const s = await readSession(deps, req)
     if (!s) return { user: null }
     const rows = await db
-      .select({ id: organizations.id, slug: organizations.slug, name: organizations.name, role: members.role })
+      .select({ id: organizations.id, slug: organizations.slug, name: organizations.name, shortCode: organizations.shortCode, role: members.role })
       .from(members)
       .innerJoin(organizations, eq(organizations.id, members.organizationId))
       .where(eq(members.userId, s.user.id))
       .orderBy(organizations.name)
-    const workspaces = s.support ? rows.filter((w) => w.id === s.support!.orgId) : rows
+    const all = rows.map((w) => ({ ...w, shortCode: workspaceCodeOf(w) }))
+    const workspaces = s.support ? all.filter((w) => w.id === s.support!.orgId) : all
     const [me] = await db.select({ lastOrgId: users.lastOrgId, theme: users.theme }).from(users).where(eq(users.id, s.user.id)).limit(1)
     const last = workspaces.find((w) => w.id === me?.lastOrgId) ?? workspaces[0] ?? null
     const pending = s.support
@@ -77,6 +92,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance, deps: { db: Db; au
         isPlatformAdmin: s.user.role === 'admin' && !s.support,
         theme: isThemeKey(me?.theme) ? me.theme : null
       },
+      canCreateWorkspace: !s.support && mayCreateWorkspace({ isPlatformAdmin: s.user.role === 'admin', roles: rows.map((w) => w.role) }),
       workspaces,
       lastWorkspaceSlug: last?.slug ?? null,
       pendingInvitations: pending,
@@ -112,6 +128,10 @@ export function registerWorkspaceRoutes(app: FastifyInstance, deps: { db: Db; au
   app.post('/api/workspaces', async (req) => {
     const s = await requireSession(deps, req)
     if (s.support) throw forbidden('Support access cannot create workspaces.', 'in_support_access')
+    const mine = await db.select({ role: members.role }).from(members).where(eq(members.userId, s.user.id))
+    if (!mayCreateWorkspace({ isPlatformAdmin: s.user.role === 'admin', roles: mine.map((m) => m.role) })) {
+      throw forbidden('Only a workspace owner can create a new workspace. Ask the owner of your workspace.', 'cannot_create_workspace')
+    }
     const body = parse(createWorkspaceBody, req.body)
     const org = await insertWorkspace(db, { ...body, ownerUserId: s.user.id })
     await writeAudit(db, { orgId: org.id, userId: s.user.id, action: 'workspace.create', entity: 'organization', entityId: org.id, after: body, ip: req.ip })

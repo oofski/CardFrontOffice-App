@@ -57,6 +57,14 @@ test('sign up, create a workspace, invite a packer who cannot open settings', as
   await packer.getByRole('button', { name: 'Create account and join' }).click()
   await packer.waitForURL(new RegExp(`/${slug}$`))
   await expect(packer.locator('.ws-role')).toHaveText('Packer')
+  // The app goes by "Card Front Office - <code>" (ECB from the name).
+  await expect(packer.getByTestId('workspace-title')).toHaveText('Card Front Office - ECB')
+  await expect(packer).toHaveTitle('Card Front Office - ECB')
+  // Someone who joined a workspace cannot make one of their own.
+  await expect(packer.getByText('+ Create a workspace')).toHaveCount(0)
+  await packer.goto('/welcome')
+  await expect(packer.getByTestId('cannot-create-workspace')).toBeVisible()
+  await packer.goto(`/${slug}`)
 
   // No Settings in the menu, and the address itself is refused, on screen and by the API.
   await expect(packer.locator('.nav').getByRole('link', { name: 'Settings' })).toHaveCount(0)

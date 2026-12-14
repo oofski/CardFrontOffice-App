@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { isValidTimeZone, slugProblem, suggestSlug } from '@cfo/domain'
+import { isValidTimeZone, normalizeWorkspaceCode, slugProblem, suggestSlug, workspaceCodeFromName, workspaceCodeProblem, workspaceTitle } from '@cfo/domain'
 import { Button, Card, CenterLoader, Field, Input, Notice } from '@cfo/ui'
 import { api, errorMessage } from '../lib/api'
 import { signOutAndLeave } from '../lib/auth'
@@ -17,6 +17,8 @@ export function Welcome() {
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
+  const [code, setCode] = useState('')
+  const [codeTouched, setCodeTouched] = useState(false)
   const [timeZone, setTimeZone] = useState(() => (isValidTimeZone(browserTimeZone()) ? browserTimeZone() : 'America/Chicago'))
   const [available, setAvailable] = useState<{ ok: boolean; reason?: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,6 +27,10 @@ export function Welcome() {
   useEffect(() => {
     if (!slugTouched) setSlug(suggestSlug(name))
   }, [name, slugTouched])
+
+  useEffect(() => {
+    if (!codeTouched) setCode(name.trim() ? workspaceCodeFromName(name) : '')
+  }, [name, codeTouched])
 
   useEffect(() => {
     setAvailable(null)
@@ -52,7 +58,7 @@ export function Welcome() {
     setBusy(true)
     setError(null)
     try {
-      const r = await api.post<{ slug: string }>('/api/workspaces', { name: name.trim(), slug, timeZone })
+      const r = await api.post<{ slug: string }>('/api/workspaces', { name: name.trim(), shortCode: code || undefined, slug, timeZone })
       await qc.invalidateQueries({ queryKey: ['me'] })
       window.location.assign(`/${r.slug}`)
     } catch (err) {
@@ -63,10 +69,12 @@ export function Welcome() {
 
   const pending = me.data.pendingInvitations ?? []
   const has = (me.data.workspaces ?? []).length > 0
+  const canCreate = me.data.canCreateWorkspace !== false
+  const codeError = code ? workspaceCodeProblem(code) : null
   return (
     <AuthLayout
-      title={has ? 'Create another workspace' : `Welcome, ${me.data.user.name.split(' ')[0]}`}
-      sub="A workspace is one business: its people, its plan and its records."
+      title={!canCreate ? 'Your workspaces' : has ? 'Create another workspace' : `Welcome, ${me.data.user.name.split(' ')[0]}`}
+      sub={canCreate ? 'A workspace is one business: its people, its plan and its records.' : 'Your account belongs to the workspaces you were invited to.'}
       footer={
         <>
           {has ? <Link to="/">Back to my workspace</Link> : null}
@@ -94,6 +102,16 @@ export function Welcome() {
           </div>
         </Card>
       ) : null}
+      {!canCreate ? (
+        <div className="stack" data-testid="cannot-create-workspace">
+          <Notice>Only a workspace owner can create a new workspace. If your business needs one, ask its owner.</Notice>
+          {(me.data.workspaces ?? []).map((w) => (
+            <a key={w.id} className="btn btn-primary" href={`/${w.slug}`}>
+              Open {workspaceTitle(w.shortCode)}
+            </a>
+          ))}
+        </div>
+      ) : (
       <form className="stack" onSubmit={submit}>
         {error ? <Notice tone="error">{error}</Notice> : null}
         <Field label="Business name" htmlFor="ws-name">
@@ -116,13 +134,32 @@ export function Welcome() {
             }}
           />
         </Field>
+        <Field
+          label="Workspace code"
+          htmlFor="ws-code"
+          error={codeError}
+          hint={code && !codeError ? `The app will read "${workspaceTitle(code)}".` : '2 to 6 letters, like DB.'}
+        >
+          <Input
+            id="ws-code"
+            required
+            value={code}
+            maxLength={6}
+            invalid={!!codeError}
+            onChange={(e) => {
+              setCodeTouched(true)
+              setCode(normalizeWorkspaceCode(e.target.value))
+            }}
+          />
+        </Field>
         <Field label="Time zone" htmlFor="ws-tz" hint="Business dates (today's shows, month end) follow this zone.">
           <TimeZoneSelect id="ws-tz" value={timeZone} onChange={setTimeZone} />
         </Field>
-        <Button variant="primary" type="submit" loading={busy} disabled={!!available && !available.ok} block>
+        <Button variant="primary" type="submit" loading={busy} disabled={(!!available && !available.ok) || !!codeError} block>
           Create workspace
         </Button>
       </form>
+      )}
     </AuthLayout>
   )
 }

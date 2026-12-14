@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useParams } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { MODULES, type ModuleKey } from '@cfo/entitlements'
-import { Badge, Button, CenterLoader, Notice } from '@cfo/ui'
+import { workspaceTitle } from '@cfo/domain'
+import { Badge, BrandMark, Button, CenterLoader, Notice } from '@cfo/ui'
 import { isApiError, orgApi } from '../lib/api'
 import { signOutAndLeave } from '../lib/auth'
 import { moduleState, useMe, useWorkspaceQuery, WorkspaceProvider } from '../lib/session'
@@ -26,6 +27,16 @@ export function WorkspaceShell() {
   const qc = useQueryClient()
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => setMenuOpen(false), [location.pathname])
+  const code = ws.data?.org.shortCode
+  // The tab reads "Card Front Office - DB" in every workspace screen.
+  useEffect(() => {
+    if (!code) return
+    const before = document.title
+    document.title = workspaceTitle(code)
+    return () => {
+      document.title = before
+    }
+  }, [code])
 
   if (me.isLoading || ws.isLoading) return <CenterLoader />
   if (!me.data?.user) return <GoToSignIn next={location.pathname} />
@@ -61,7 +72,8 @@ export function WorkspaceShell() {
             <Button variant="ghost" size="sm" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
               ☰
             </Button>
-            <strong>{w.org.name}</strong>
+            <BrandMark size={22} />
+            <strong>{workspaceTitle(w.org.shortCode)}</strong>
           </div>
           <main>
             <Outlet />
@@ -82,11 +94,17 @@ function Sidebar({ me, ws }: { me: Me; ws: WorkspaceContext }) {
   const others = (me.workspaces ?? []).filter((x) => x.slug !== slug)
   const canSettings = ws.permissions.includes('settings.view')
   const inSupport = !!me.support
+  // Nothing to switch to and nothing to create: the name is just a label.
+  const noMenu = !others.length && (inSupport || !me.canCreateWorkspace)
 
   return (
     <aside className="sidebar">
+      <Link to="/$orgSlug" params={{ orgSlug: slug }} className="ws-brand">
+        <BrandMark size={26} />
+        <span data-testid="workspace-title">{workspaceTitle(ws.org.shortCode)}</span>
+      </Link>
       <div className="ws-switch">
-        <button className="ws-current" onClick={() => setSwitcher(!switcher)} aria-expanded={switcher} disabled={inSupport && !others.length}>
+        <button className="ws-current" onClick={() => setSwitcher(!switcher)} aria-expanded={switcher} disabled={noMenu}>
           {ws.org.hasLogo ? (
             <img className="ws-logo" src={`${orgApi(slug, '/files/logo')}?v=${ws.org.logoVersion ?? ''}`} alt="" />
           ) : (
@@ -96,19 +114,21 @@ function Sidebar({ me, ws }: { me: Me; ws: WorkspaceContext }) {
             <span className="ws-name">{ws.org.name}</span>
             <span className="ws-role">{ws.member.roleLabel}</span>
           </span>
-          {!inSupport ? <span aria-hidden>▾</span> : null}
+          {!noMenu ? <span aria-hidden>▾</span> : null}
         </button>
-        {switcher && !inSupport ? (
+        {switcher && !noMenu ? (
           <div className="ws-menu" role="menu">
             {others.map((o) => (
               <a key={o.id} role="menuitem" href={`/${o.slug}`}>
-                {o.name}
+                {o.name} <span className="muted small">{o.shortCode}</span>
               </a>
             ))}
-            {others.length ? <hr /> : null}
-            <Link role="menuitem" to="/welcome">
-              + Create a workspace
-            </Link>
+            {others.length && me.canCreateWorkspace ? <hr /> : null}
+            {me.canCreateWorkspace ? (
+              <Link role="menuitem" to="/welcome">
+                + Create a workspace
+              </Link>
+            ) : null}
           </div>
         ) : null}
       </div>

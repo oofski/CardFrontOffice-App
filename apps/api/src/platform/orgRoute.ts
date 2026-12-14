@@ -33,6 +33,8 @@ export interface OrgRow {
   id: string
   slug: string
   name: string
+  /** As stored; use workspaceCodeOf() for the code to show. */
+  shortCode: string | null
   timeZone: string
   allowSupportAccess: boolean
   logoKey: string | null
@@ -101,6 +103,7 @@ export function createOrgRouter(app: FastifyInstance, deps: OrgRouteDeps) {
         id: organizations.id,
         slug: organizations.slug,
         name: organizations.name,
+        shortCode: organizations.shortCode,
         timeZone: organizations.timeZone,
         allowSupportAccess: organizations.allowSupportAccess,
         logoKey: organizations.logoKey,

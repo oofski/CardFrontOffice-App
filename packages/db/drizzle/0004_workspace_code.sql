@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "short_code" text;

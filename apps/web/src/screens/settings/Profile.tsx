@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { normalizeWorkspaceCode, workspaceCodeProblem, workspaceTitle } from '@cfo/domain'
 import { Button, Card, CenterLoader, Field, Input, Notice } from '@cfo/ui'
 import { api, errorMessage, orgApi } from '../../lib/api'
 import { usePermission, useWorkspace } from '../../lib/session'
@@ -7,6 +8,7 @@ import { TimeZoneSelect } from '../TimeZoneSelect'
 
 interface Profile {
   name: string
+  shortCode: string
   slug: string
   timeZone: string
   allowSupportAccess: boolean
@@ -20,12 +22,14 @@ export function ProfileSettings() {
   const qc = useQueryClient()
   const profile = useQuery({ queryKey: ['ws', ws.org.slug, 'profile'], queryFn: () => api.get<Profile>(orgApi(ws.org.slug, '/settings/profile')) })
   const [name, setName] = useState('')
+  const [code, setCode] = useState('')
   const [timeZone, setTimeZone] = useState('')
   const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (profile.data) {
       setName(profile.data.name)
+      setCode(profile.data.shortCode)
       setTimeZone(profile.data.timeZone)
     }
   }, [profile.data])
@@ -35,7 +39,7 @@ export function ProfileSettings() {
     await qc.invalidateQueries({ queryKey: ['me'] })
   }
   const save = useMutation({
-    mutationFn: () => api.patch(orgApi(ws.org.slug, '/settings/profile'), { name: name.trim(), timeZone }),
+    mutationFn: () => api.patch(orgApi(ws.org.slug, '/settings/profile'), { name: name.trim(), shortCode: code, timeZone }),
     onSuccess: async () => {
       setSaved(true)
       await refresh()
@@ -67,6 +71,14 @@ export function ProfileSettings() {
           {saved && !save.isPending ? <Notice tone="success">Saved.</Notice> : null}
           <Field label="Business name" htmlFor="p-name">
             <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={80} disabled={!canManage} />
+          </Field>
+          <Field
+            label="Workspace code"
+            htmlFor="p-code"
+            error={code ? workspaceCodeProblem(code) : 'Enter 2 to 6 letters.'}
+            hint={`The app reads "${workspaceTitle(code || '…')}" for everyone here.`}
+          >
+            <Input id="p-code" value={code} onChange={(e) => setCode(normalizeWorkspaceCode(e.target.value))} required maxLength={6} disabled={!canManage} />
           </Field>
           <Field label="Short name" hint="Part of every address in the workspace. Ask support to change it.">
             <Input value={profile.data.slug} readOnly disabled />

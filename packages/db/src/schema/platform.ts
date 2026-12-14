@@ -133,6 +133,8 @@ export const organizations = pgTable('organizations', {
   createdAt: createdAt(),
   metadata: text('metadata'),
   // ---- ours
+  /** The abbreviation in "Card Front Office - DB". Null means "from the name's initials" (workspaceCodeOf). */
+  shortCode: text('short_code'),
   /** IANA zone. Every business date in this workspace is computed in it. */
   timeZone: text('time_zone').notNull().default('America/Chicago'),
   /** "Allow Card Front Office support to access this workspace." On by default; the owner can turn it off. */

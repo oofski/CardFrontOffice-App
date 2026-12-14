@@ -37,7 +37,7 @@ import { loadEntitlements } from '../../platform/entitlements'
 import { badRequest, conflict, notFound } from '../../platform/errors'
 import { requirePlatformAdmin } from '../../platform/session'
 import { parse, uuidOrNil } from '../../platform/validate'
-import { insertWorkspace } from '../workspaces'
+import { insertWorkspace, workspaceCodeField } from '../workspaces'
 import { inviteUrl } from '../org/members'
 import { registerSupportStart } from './support'
 import { registerCrmRoutes } from './crm'
@@ -54,6 +54,7 @@ const STATUS = ['trialing', 'active', 'past_due', 'read_only', 'locked', 'cancel
 
 const createBody = z.object({
   name: z.string().trim().min(2).max(80),
+  shortCode: workspaceCodeField,
   slug: z.string().trim().toLowerCase(),
   timeZone: z.string().refine(isValidTimeZone, 'Choose a real time zone'),
   plan: z.enum(PLAN_KEYS),
@@ -185,6 +186,7 @@ export function registerAdminRoutes(
     const body = parse(createBody, req.body)
     const org = await insertWorkspace(db, {
       name: body.name,
+      shortCode: body.shortCode,
       slug: body.slug,
       timeZone: body.timeZone,
       plan: body.plan,

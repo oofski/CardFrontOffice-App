@@ -9,7 +9,9 @@ export interface Me {
     isPlatformAdmin: boolean
     theme: string | null
   } | null
-  workspaces?: Array<{ id: string; slug: string; name: string; role: string }>
+  workspaces?: Array<{ id: string; slug: string; name: string; shortCode: string; role: string }>
+  /** False for someone who only joined other people's workspaces: they may not make one. */
+  canCreateWorkspace?: boolean
   lastWorkspaceSlug?: string | null
   pendingInvitations?: Array<{ id: string; orgName: string; role: string }>
   support?: SupportInfo | null
@@ -24,7 +26,7 @@ export interface SupportInfo {
 }
 
 export interface WorkspaceContext {
-  org: { id: string; slug: string; name: string; timeZone: string; hasLogo: boolean; logoVersion: string | null }
+  org: { id: string; slug: string; name: string; shortCode: string; timeZone: string; hasLogo: boolean; logoVersion: string | null }
   member: { id: string; role: string; roleLabel: string }
   permissions: string[]
   entitlements: {

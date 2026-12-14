@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { suggestSlug } from '@cfo/domain'
+import { normalizeWorkspaceCode, suggestSlug, workspaceCodeFromName, workspaceCodeProblem, workspaceTitle } from '@cfo/domain'
 import { Button, Card, Checkbox, CopyButton, Field, Input, Notice, PageHead, Select } from '@cfo/ui'
 import { api, errorMessage } from '../../lib/api'
 import { TimeZoneSelect } from '../TimeZoneSelect'
@@ -20,6 +20,8 @@ export function AdminNewWorkspace() {
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
+  const [code, setCode] = useState('')
+  const [codeTouched, setCodeTouched] = useState(false)
   const [timeZone, setTimeZone] = useState('America/Chicago')
   const [plan, setPlan] = useState('break_desk')
   const [ownerEmail, setOwnerEmail] = useState('')
@@ -31,6 +33,10 @@ export function AdminNewWorkspace() {
   useEffect(() => {
     if (!slugTouched) setSlug(suggestSlug(name))
   }, [name, slugTouched])
+  useEffect(() => {
+    if (!codeTouched) setCode(name.trim() ? workspaceCodeFromName(name) : '')
+  }, [name, codeTouched])
+  const codeError = code ? workspaceCodeProblem(code) : null
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
@@ -39,6 +45,7 @@ export function AdminNewWorkspace() {
     try {
       const r = await api.post<{ id: string; slug: string; inviteUrl: string | null }>('/api/admin/workspaces', {
         name: name.trim(),
+        shortCode: code || undefined,
         slug,
         timeZone,
         plan,
@@ -113,6 +120,19 @@ export function AdminNewWorkspace() {
           {error ? <Notice tone="error">{error}</Notice> : null}
           <Field label="Business name" htmlFor="nw-name">
             <Input id="nw-name" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Workspace code" htmlFor="nw-code" error={codeError} hint={code && !codeError ? `Their app reads "${workspaceTitle(code)}".` : '2 to 6 letters.'}>
+            <Input
+              id="nw-code"
+              required
+              maxLength={6}
+              value={code}
+              invalid={!!codeError}
+              onChange={(e) => {
+                setCodeTouched(true)
+                setCode(normalizeWorkspaceCode(e.target.value))
+              }}
+            />
           </Field>
           <Field label="Short name" htmlFor="nw-slug">
             <Input

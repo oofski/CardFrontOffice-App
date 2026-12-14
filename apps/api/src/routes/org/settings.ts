@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { isValidTimeZone, newId } from '@cfo/domain'
+import { isValidTimeZone, newId, normalizeWorkspaceCode, workspaceCodeOf, workspaceCodeProblem } from '@cfo/domain'
 import { organizations, supportSessions, users } from '@cfo/db'
 import { roleMatrix, ROLES, ROLE_KEYS } from '@cfo/entitlements'
 import type { OrgRouter } from '../../platform/orgRoute'
@@ -11,6 +11,11 @@ import { orgKey, sniffImage, type Storage } from '../../storage'
 
 const profileBody = z.object({
   name: z.string().trim().min(2).max(80).optional(),
+  shortCode: z
+    .string()
+    .transform(normalizeWorkspaceCode)
+    .refine((v) => !workspaceCodeProblem(v), 'Use 2 to 6 letters or digits, like DB.')
+    .optional(),
   timeZone: z.string().refine(isValidTimeZone, 'Choose a real time zone').optional()
 })
 
@@ -26,10 +31,10 @@ export function registerSettingsRoutes(r: OrgRouter, deps: { storage: Storage })
     permission: 'settings.view',
     handler: async (ctx) => {
       const [o] = await ctx.tx
-        .select({ name: organizations.name, slug: organizations.slug, timeZone: organizations.timeZone, allowSupportAccess: organizations.allowSupportAccess, hasLogo: organizations.logoKey })
+        .select({ name: organizations.name, shortCode: organizations.shortCode, slug: organizations.slug, timeZone: organizations.timeZone, allowSupportAccess: organizations.allowSupportAccess, hasLogo: organizations.logoKey })
         .from(organizations)
         .where(eq(organizations.id, ctx.org.id))
-      return { ...o!, hasLogo: !!o!.hasLogo }
+      return { ...o!, shortCode: workspaceCodeOf(o!), hasLogo: !!o!.hasLogo }
     }
   })
 
@@ -39,9 +44,13 @@ export function registerSettingsRoutes(r: OrgRouter, deps: { storage: Storage })
     permission: 'settings.manage',
     handler: async (ctx, req) => {
       const body = parse(profileBody, req.body)
-      const [before] = await ctx.tx.select({ name: organizations.name, timeZone: organizations.timeZone }).from(organizations).where(eq(organizations.id, ctx.org.id))
-      const patch: Partial<{ name: string; timeZone: string }> = {}
+      const [before] = await ctx.tx
+        .select({ name: organizations.name, shortCode: organizations.shortCode, timeZone: organizations.timeZone })
+        .from(organizations)
+        .where(eq(organizations.id, ctx.org.id))
+      const patch: Partial<{ name: string; shortCode: string; timeZone: string }> = {}
       if (body.name !== undefined) patch.name = body.name
+      if (body.shortCode !== undefined) patch.shortCode = body.shortCode
       if (body.timeZone !== undefined) patch.timeZone = body.timeZone
       if (!Object.keys(patch).length) throw badRequest('Nothing to change.')
       await ctx.tx.update(organizations).set(patch).where(eq(organizations.id, ctx.org.id))
