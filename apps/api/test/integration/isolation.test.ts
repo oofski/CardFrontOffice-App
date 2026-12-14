@@ -1,6 +1,6 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BUSINESS_TABLES } from '../../../../packages/db/src/schema'
+import { BUSINESS_TABLES, MODULE_TABLES } from '../../../../packages/db/src/schema'
 import { testAppUrl, testOwnerUrl } from '../../../../tests/support/db'
 import { addMember, createTestApp, ownerWithWorkspace, setAddOns, setPlan, uniqueSlug, type Client, type TestApp } from '../../../../tests/support/harness'
 import { describeProblems, rawQueryProblems, schemaProblems } from '../../../../tests/support/isolation'
@@ -178,7 +178,7 @@ describe('schema', () => {
   })
 
   it('knows every business table', () => {
-    expect([...BUSINESS_TABLES].sort()).toEqual(['counters', 'notes'])
+    expect([...BUSINESS_TABLES].sort()).toEqual(['counters', 'notes', ...MODULE_TABLES].sort())
   })
 })
 
