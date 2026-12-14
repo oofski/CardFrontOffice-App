@@ -36,6 +36,8 @@ import {
   salesOverdueState,
   salesOverdueWhy,
   salesOwed,
+  salesPassesFilters,
+  SALES_FILTERS,
   salesPackReadyMoves,
   salesPackReadyRefusal,
   salesPaidAction,
@@ -285,6 +287,9 @@ export function orderSummary(ctx: OrgCtx, o: LoadedOrder, cardFeeFallbackBp: num
     settled: salesIsSettled(f, now),
     lastRemindedAt: o.order.lastRemindedAt,
     sourcePoId: o.order.sourcePoId,
+    filters: SALES_FILTERS.map((x) => x.id).filter((id) =>
+      salesPassesFilters({ ...money, readyToPack: salesIsOnPackList(f), overdue: overdue.kind === 'overdue', sourcePoId: o.order.sourcePoId }, new Set([id]))
+    ),
     updatedAt: o.order.updatedAt
   }
 }
