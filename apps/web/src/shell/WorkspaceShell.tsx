@@ -9,6 +9,8 @@ import { moduleState, useMe, useWorkspaceQuery, WorkspaceProvider } from '../lib
 import type { Me, WorkspaceContext } from '../lib/types'
 import { TwoFactorSetup } from '../screens/TwoFactorSetup'
 import { MODULE_SCREENS } from '../modules/registry'
+import { MorningBrief } from '../modules/home/Brief'
+import { ActivityPinger } from '../modules/history/activity'
 import { GoToSignIn, NotFound } from './Root'
 
 const SIDEBAR_MODULES = (Object.values(MODULES) as Array<(typeof MODULES)[ModuleKey]>).filter((m) => m.key !== 'home').sort((a, b) => a.order - b.order)
@@ -69,6 +71,8 @@ export function WorkspaceShell() {
         </div>
         <button className="shell-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
       </div>
+      <MorningBrief />
+      <ActivityPinger />
     </WorkspaceProvider>
   )
 }

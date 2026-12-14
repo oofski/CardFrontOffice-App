@@ -124,6 +124,13 @@ describe('who did what', () => {
     expect((await W.client.get(url('?q=edited'))).body.entries.map((e: any) => e.entityId)).toContain(n.body.id)
   })
 
+  it('names the people in a line’s details, never their ids', async () => {
+    const todo = await W.client.post(`/api/o/${W.slug}/home/todos`, { body: 'Count the singles', assigneeId: manager.userId })
+    const [line] = (await W.client.get(url(`?entity=home_todo&entityId=${todo.body.id}`))).body.entries
+    expect(line.changes).toContainEqual({ field: 'assigneeUserId', label: 'Assignee', from: null, to: 'Morgan Manager' })
+    expect(JSON.stringify(line)).not.toContain(manager.userId)
+  })
+
   it('pages with Show older and never reaches into another workspace’s cursor', async () => {
     const first = (await W.client.get(url('?limit=2'))).body
     expect(first.entries.length).toBe(2)

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, lt, notLike, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, gte, ilike, inArray, lt, notLike, or, sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import { auditLog, members, users } from '@cfo/db'
@@ -13,11 +13,12 @@ import {
   historyChanges,
   historyEntityWords,
   historyHidesDetails,
+  historyPersonIds,
   historyRecordLabel,
   instantFromWallClock,
   isBusinessDate
 } from '@cfo/domain'
-import type { OrgRouter } from '../../platform/orgRoute'
+import type { OrgCtx, OrgRouter } from '../../platform/orgRoute'
 import { parse } from '../../platform/validate'
 
 /**
@@ -66,6 +67,32 @@ function visible(orgId: string): SQL {
 }
 
 const escapeLike = (s: string): string => s.replace(/[\\%_]/g, (c) => `\\${c}`)
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Names for the people a line's details mention (an assignee). Only people tied
+ * to THIS workspace are named: a member now, or somebody in its own log.
+ */
+async function personNames(ctx: OrgCtx, ids: string[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((x) => UUID.test(x)))]
+  const out = new Map<string, string>()
+  if (!wanted.length) return out
+  const rows = await ctx.tx
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(
+      and(
+        inArray(users.id, wanted),
+        or(
+          sql`exists (select 1 from ${members} m where m.user_id = ${users.id} and m.organization_id = ${ctx.org.id})`,
+          sql`exists (select 1 from ${auditLog} a where a.user_id = ${users.id} and a.org_id = ${ctx.org.id})`
+        )
+      )
+    )
+  for (const r of rows) out.set(r.id, r.name)
+  return out
+}
 
 export function registerHistoryRoutes(r: OrgRouter): void {
   r.route({
@@ -130,6 +157,7 @@ export function registerHistoryRoutes(r: OrgRouter): void {
 
       const more = rows.length > limit
       const page = more ? rows.slice(0, limit) : rows
+      const names = await personNames(ctx, page.flatMap((e) => (historyHidesDetails(e.action) ? [] : historyPersonIds(e.before, e.after))))
       return {
         entries: page.map((e) => {
           const hide = historyHidesDetails(e.action)
@@ -147,7 +175,7 @@ export function registerHistoryRoutes(r: OrgRouter): void {
             record: hide ? null : historyRecordLabel(e.entity, e.before, e.after),
             by: e.userId ? { id: e.userId, name: e.userName ?? 'Someone no longer here' } : null,
             impersonator: e.impersonatorId ? { id: e.impersonatorId, name: e.impersonatorName ?? 'Card Front Office support' } : null,
-            changes: hide ? [] : historyChanges(e.before, e.after)
+            changes: hide ? [] : historyChanges(e.before, e.after, names)
           }
         }),
         more,

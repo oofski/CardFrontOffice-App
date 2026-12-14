@@ -131,6 +131,7 @@ function capitalise(s: string): string {
 export function historyHumanise(key: string): string {
   return String(key ?? '')
     .replace(/Cents$/, '')
+    .replace(/UserId$/, '')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[_.-]+/g, ' ')
     .trim()
@@ -181,27 +182,53 @@ export function historyValueText(field: string, value: unknown): string | null {
   return null
 }
 
+/** A field holding a person (assigneeUserId): shown as their name, never the id. */
+export function historyIsPersonField(field: string): boolean {
+  return /UserId$|_user_id$/.test(field)
+}
+
+/** Any other id (productId, orderId): not readable, so not a line of its own. */
+function isOtherIdField(field: string): boolean {
+  return !historyIsPersonField(field) && /(?:Id|_id)$/.test(field)
+}
+
 /**
  * What changed, field by field. On a create only `after` is set; on a delete only
  * `before`. Nested objects are skipped: a line is a sentence, not a diff tool.
+ * `names` turns the people in person fields into names; one it does not know
+ * reads as "Someone no longer here".
  */
-export function historyChanges(before: unknown, after: unknown): HistoryChange[] {
+export function historyChanges(before: unknown, after: unknown, names: ReadonlyMap<string, string> = new Map()): HistoryChange[] {
   const b = isPlainObject(before) ? before : {}
   const a = isPlainObject(after) ? after : {}
   const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])]
   const out: HistoryChange[] = []
+  const text = (k: string, v: unknown): string | null => {
+    if (historyIsPersonField(k) && typeof v === 'string' && v) return names.get(v) ?? 'Someone no longer here'
+    return historyValueText(k, v)
+  }
   for (const k of keys) {
-    if (SKIP_FIELDS.has(k)) continue
+    if (SKIP_FIELDS.has(k) || isOtherIdField(k)) continue
     const bv = b[k]
     const av = a[k]
     if (isPlainObject(bv) || isPlainObject(av)) continue
-    const from = k in b ? historyValueText(k, bv) : null
-    const to = k in a ? historyValueText(k, av) : null
+    const from = k in b ? text(k, bv) : null
+    const to = k in a ? text(k, av) : null
     if (k in b && k in a && from === to) continue
     if (from === null && to === null) continue
     out.push({ field: k, label: capitalise(historyHumanise(k)), from, to })
   }
   return out
+}
+
+/** The people named in person fields of a line, for looking up their names. */
+export function historyPersonIds(...values: unknown[]): string[] {
+  const out = new Set<string>()
+  for (const v of values) {
+    if (!isPlainObject(v)) continue
+    for (const [k, x] of Object.entries(v)) if (historyIsPersonField(k) && typeof x === 'string' && x) out.add(x)
+  }
+  return [...out]
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

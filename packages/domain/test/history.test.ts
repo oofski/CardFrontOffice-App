@@ -55,6 +55,11 @@ describe('who did what, in words', () => {
     ])
     expect(historyChanges({ same: 1 }, { same: 1 })).toEqual([])
     expect(historyValueText('amountCents', -5)).toBe('-$0.05')
+    // People by name, other ids not at all.
+    const names = new Map([['u-1', 'Pat Packer']])
+    expect(historyChanges({ assigneeUserId: 'u-1', productId: 'p-1' }, { assigneeUserId: 'u-2', productId: 'p-2' }, names)).toEqual([
+      { field: 'assigneeUserId', label: 'Assignee', from: 'Pat Packer', to: 'Someone no longer here' }
+    ])
   })
 
   it('names the record from what was written with it', () => {
