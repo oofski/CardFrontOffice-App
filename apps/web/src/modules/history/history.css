@@ -1,0 +1,42 @@
+/* History: the timeline, a record's own history, time on the app.
+   Colours only from the variables in packages/ui/src/styles.css. */
+
+.history-filters { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(2, minmax(140px, 1fr)) repeat(2, minmax(150px, 180px)); gap: 8px; align-items: center; }
+.history-date { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-3); }
+.history-date .input { flex: 1; min-width: 0; }
+.history-quick { grid-column: 1 / -1; display: flex; gap: 14px; font-size: var(--fs-sm); }
+.history-day + .history-day { border-top: 1px solid var(--border); }
+.history-list { list-style: none; margin: 0; padding: 0; }
+.history-line { display: flex; gap: 14px; align-items: flex-start; padding: 10px 20px; border-top: 1px solid var(--border); }
+.history-time { flex: none; width: 92px; color: var(--text-3); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.history-what { word-break: break-word; }
+.history-record { color: var(--brand-700); }
+.history-who { margin-top: 3px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--text-2); font-size: var(--fs-sm); }
+.history-changes { margin: 8px 0 0; padding: 8px 12px; border-radius: var(--radius); background: var(--tint); display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+.history-changes > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px; }
+.history-changes dt { color: var(--text-3); }
+.history-changes dd { margin: 0; word-break: break-word; }
+.history-from { color: var(--text-3); text-decoration: line-through; }
+.history-record-title { font-size: 16px; font-weight: 650; }
+.history-daynav .input { width: 150px; }
+.history-activity td { vertical-align: top; }
+.history-activity .presence { margin: 0 4px 0 0; vertical-align: middle; }
+.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.history .show-phone { display: none; }
+.history-absent { margin: 0; padding: 10px 20px; border-top: 1px solid var(--border); }
+
+/* Presence: a dot AND words next to it, never colour alone. */
+.presence { display: inline-block; flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--text-4); }
+.presence.active { background: var(--brand-500); box-shadow: 0 0 0 3px var(--brand-soft); }
+.presence.idle { background: var(--warning); }
+
+@media (max-width: 860px) {
+  .history-filters { grid-template-columns: 1fr 1fr; }
+  .history-filters > :first-child { grid-column: 1 / -1; }
+  .history-line { flex-direction: column; gap: 2px; padding: 10px 14px; }
+  .history-time { width: auto; padding: 0; }
+  .history-changes > div { grid-template-columns: 1fr; gap: 0; }
+  .history .hide-phone { display: none; }
+  .history .show-phone { display: block; }
+  .history-daynav .input { width: 140px; }
+}

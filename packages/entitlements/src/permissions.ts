@@ -64,6 +64,8 @@ export const PERMISSIONS = {
   'billing.manage': { label: 'Plan, payment method and invoices', group: 'Workspace' },
   'workspace.delete': { label: 'Delete the workspace', group: 'Workspace' },
   'history.view': { label: 'See who did what', group: 'Workspace', feature: 'history.whoDidWhat' },
+  'home.inbox': { label: 'Read and clear the reminders people send', group: 'Workspace', feature: 'home.reminders' },
+  'home.assign': { label: 'Put to-dos and repeating jobs on other people’s lists', group: 'Workspace', feature: 'home.reminders' },
   'notes.view': { label: 'Read notes', group: 'Workspace', feature: 'notes.basic' },
   'notes.write': { label: 'Write notes', group: 'Workspace', feature: 'notes.basic' },
 
@@ -120,6 +122,8 @@ const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
   admin: ALL.filter((p) => p !== 'billing.manage' && p !== 'workspace.delete' && p !== 'support.manage'),
   manager: [
     'members.view',
+    'home.inbox',
+    'home.assign',
     'notes.view',
     'notes.write',
     'streaming.view',
