@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PLANS, type PlanKey } from '@cfo/entitlements'
@@ -75,6 +75,13 @@ export function RolesSettings() {
       setSaved(n ? `Saved ${n} change${n === 1 ? '' : 's'}.` : 'Nothing needed saving.')
     }
   })
+
+  // The "Saved" line goes away on its own after a few seconds.
+  useEffect(() => {
+    if (!saved) return
+    const t = setTimeout(() => setSaved(null), 4000)
+    return () => clearTimeout(t)
+  }, [saved])
 
   const data = q.data
   const rows = useMemo(() => data?.matrix ?? [], [data])
@@ -160,7 +167,7 @@ export function RolesSettings() {
               <p>{r.canDo}</p>
               <p className="muted small">Cannot: {r.cannotDo}</p>
               <div className="role-card-foot">
-                <span className="muted small" data-testid={`role-count-${r.key}`}>
+                <span className="muted small nowrap" data-testid={`role-count-${r.key}`}>
                   {r.count} permission{r.count === 1 ? '' : 's'}
                 </span>
                 {canReset ? (

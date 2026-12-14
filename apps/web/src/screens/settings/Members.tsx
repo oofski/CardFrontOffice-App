@@ -114,7 +114,8 @@ export function MembersSettings() {
             <Notice tone="error">{errorMessage(changeRole.error)}</Notice>
           </div>
         ) : null}
-        <table className="table">
+        <div className="table-scroll">
+          <table className="table">
           <thead>
             <tr>
               <th>Name</th>
@@ -176,7 +177,8 @@ export function MembersSettings() {
               )
             })}
           </tbody>
-        </table>
+          </table>
+        </div>
       </Card>
 
       {canAccess && roles.data ? (
@@ -335,10 +337,10 @@ function IndividualAccess({
                     const viaRole = row.roles.includes(selected.role)
                     const granted = extras.has(row.permission)
                     const locked = viaRole || !row.inPlan || !changeable.includes(row.permission)
-                    const tag = viaRole ? (
-                      <Badge>Via role</Badge>
-                    ) : !row.inPlan ? (
+                    const tag = !row.inPlan ? (
                       <Badge>Not on this plan</Badge>
+                    ) : viaRole ? (
+                      <Badge>Via role</Badge>
                     ) : !changeable.includes(row.permission) ? (
                       <Badge>Unavailable</Badge>
                     ) : granted ? (
