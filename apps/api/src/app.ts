@@ -95,7 +95,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerContextRoutes(org)
   registerSettingsRoutes(org, { storage: deps.storage })
   registerMemberRoutes(org, { mailer: deps.mailer, baseURL: config.BETTER_AUTH_URL })
-  registerModuleRoutes(org)
+  registerModuleRoutes(org, { storage: deps.storage })
   app.decorate('orgRoutes', org.registry)
 
   app.all('/api/*', async (_req, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found.' }))

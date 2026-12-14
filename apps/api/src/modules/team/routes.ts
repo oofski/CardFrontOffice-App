@@ -1,4 +1,5 @@
 import type { OrgRouter } from '../../platform/orgRoute'
+import type { ModuleDeps } from '..'
 
 /** Team module routes. Shape: see modules/notes/routes.ts and CLAUDE.md "Adding a module". */
-export function registerTeamRoutes(_r: OrgRouter): void {}
+export function registerTeamRoutes(_r: OrgRouter, _deps: ModuleDeps): void {}
