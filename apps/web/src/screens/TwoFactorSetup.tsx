@@ -128,7 +128,11 @@ export function TwoFactorSetup({ onDone, intro }: { onDone?: () => void; intro?:
         </div>
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Field label="Code from the app" htmlFor="tf-code">
+      <Field
+        label="Code from the app"
+        htmlFor="tf-code"
+        hint="The code changes every 30 seconds. If it is refused: set your phone’s date and time to automatic, and if you started this setup more than once, delete the older Card Front Office entry in the app and scan the code above again."
+      >
         <Input id="tf-code" inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} style={{ maxWidth: 200 }} />
       </Field>
       <div>

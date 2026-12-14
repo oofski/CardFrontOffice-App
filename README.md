@@ -199,4 +199,8 @@ After the first staging deploy, make yourself the first admin:
 3. Sign in again and go to `/admin`. It asks you to turn on two-step
    verification with an authenticator app first. Keep the backup codes.
 
+Locked out of two-step (old code in the app, lost phone)? From the same Shell:
+`node apps/api/dist/cli.mjs reset-two-factor <email>`. The person signs in
+with their password and sets two-step up again.
+
 `GET /health` answers `{"ok":true}` once the database is reachable.
