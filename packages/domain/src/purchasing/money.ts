@@ -176,3 +176,51 @@ export function poCasePriceFromBox(boxPriceCents: Cents, boxesPerCase: number): 
   if (!(boxesPerCase > 1)) return null
   return boxPriceCents * boxesPerCase
 }
+
+// ---------------------------------------------------------------------------
+// What units of a line cost on the shelf
+// ---------------------------------------------------------------------------
+
+/**
+ * A line's cost basis: its goods money, and the case adjustments on it. A
+ * case adjustment sits on the line's LAST units in the order they are
+ * received (the first ones in are usually on the shelf, priced, by the time a
+ * supplier credits a damaged case), so adding one to a part-received line
+ * reaches the units still to come before it reaches any already in.
+ */
+export interface PoLineCostBasis {
+  lineTotalCents: Cents
+  lineUnits: number
+  adjustments: ReadonlyArray<{ amountCents: Cents; units: number }>
+}
+
+/** Units [start, start + count) of a line, costed exactly: slices of the same line always add up to its total. */
+export function poRangeCostCents(b: PoLineCostBasis, start: number, count: number): Cents {
+  if (count <= 0) return 0
+  let cost = poReceiptCostCents(b.lineTotalCents, b.lineUnits, start, count)
+  for (const a of b.adjustments) {
+    const units = Math.min(Math.max(0, a.units), b.lineUnits)
+    if (units <= 0) continue
+    const offset = b.lineUnits - units
+    const from = Math.min(Math.max(0, start - offset), units)
+    const to = Math.min(Math.max(0, start + count - offset), units)
+    if (to > from) cost += poAdjustmentShareCents(a.amountCents, units, from, to - from)
+  }
+  return cost
+}
+
+/** The whole basis (price plus every adjustment). */
+export function poLineBasisCents(b: PoLineCostBasis): Cents {
+  return b.lineTotalCents + b.adjustments.reduce((n, a) => n + a.amountCents, 0)
+}
+
+/** Null when no stock unit of the line would cost less than nothing; otherwise why. */
+export function poLineCostRefusal(b: PoLineCostBasis, unitsPerStockUnit: number, productName: string): string | null {
+  const per = Math.max(1, Math.trunc(unitsPerStockUnit) || 1)
+  for (let at = 0; at < b.lineUnits; at += per) {
+    if (poRangeCostCents(b, at, Math.min(per, b.lineUnits - at)) < 0) {
+      return `That takes more off a case of ${productName} than it cost. Put the rest on the whole order instead.`
+    }
+  }
+  return null
+}

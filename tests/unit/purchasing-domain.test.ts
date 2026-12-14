@@ -246,3 +246,16 @@ describe('purchasing: freight, paid between, labels', () => {
     expect(pages[0]).toMatchObject({ poNumber: 'PO-1001', dateText: 'Mar 2, 2026', cases: 1 })
   })
 })
+
+describe('purchasing: case adjustments on the shelf', () => {
+  it('puts an adjustment on the last units of a line and keeps every slice adding up', async () => {
+    const { poRangeCostCents, poLineBasisCents, poLineCostRefusal } = await import('../../packages/domain/src/purchasing')
+    // 3 single units at $100.00 each, $30.00 off the last one.
+    const b = { lineTotalCents: 30_000, lineUnits: 3, adjustments: [{ amountCents: -3_000, units: 1 }] }
+    expect(poRangeCostCents(b, 0, 1)).toBe(10_000)
+    expect(poRangeCostCents(b, 2, 1)).toBe(7_000)
+    expect(poRangeCostCents(b, 0, 2) + poRangeCostCents(b, 2, 1)).toBe(poLineBasisCents(b))
+    expect(poLineCostRefusal(b, 1, 'Demo Box')).toBeNull()
+    expect(poLineCostRefusal({ ...b, adjustments: [{ amountCents: -20_000, units: 1 }] }, 1, 'Demo Box')).toContain('more off a case')
+  })
+})
