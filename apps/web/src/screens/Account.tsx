@@ -3,7 +3,7 @@ import { Link, Navigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, CenterLoader, Field, Input, Notice, PageHead } from '@cfo/ui'
 import { errorMessage } from '../lib/api'
-import { auth } from '../lib/auth'
+import { auth, signOutAndLeave } from '../lib/auth'
 import { useMe } from '../lib/session'
 import { Appearance } from './Appearance'
 import { TwoFactorSetup } from './TwoFactorSetup'
@@ -65,15 +65,12 @@ export function Account() {
             <Link className="btn" to="/">
               Back
             </Link>
-            <Button
-              onClick={async () => {
-                await auth.signOut().catch(() => undefined)
-                qc.clear()
-                window.location.assign('/sign-in')
-              }}
-            >
-              Sign out
-            </Button>
+            {user.isPlatformAdmin ? (
+              <Link className="btn" to="/admin">
+                Admin console
+              </Link>
+            ) : null}
+            <Button onClick={() => void signOutAndLeave(() => qc.clear())}>Sign out</Button>
           </>
         }
       />

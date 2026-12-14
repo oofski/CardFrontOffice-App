@@ -1,5 +1,5 @@
 import { PgBoss } from 'pg-boss'
-import { appDatabaseUrl, createDb, createPool, PGBOSS_SCHEMA, QUEUES, type OrgJob } from '@cfo/db/platform'
+import { appDatabaseUrl, createDb, createPool, PGBOSS_SCHEMA, purgeOldErrors, QUEUES, recordPlatformDay, type OrgJob } from '@cfo/db/platform'
 import { expireSupportSessions, notesRecount, purgeOldInvitations } from './jobs'
 
 /**
@@ -25,6 +25,13 @@ async function main(): Promise<void> {
     const n = await purgeOldInvitations(db)
     if (n) console.log(`[worker] purged ${n} old invitation(s)`)
   })
+  // The CEO dashboard's charts: today's figures, every hour, in the platform's zone.
+  const platformTimeZone = process.env.PLATFORM_TIME_ZONE || 'America/Chicago'
+  await boss.work(QUEUES.platformHourly, async () => {
+    await recordPlatformDay(db, platformTimeZone)
+    const n = await purgeOldErrors(db)
+    if (n) console.log(`[worker] deleted ${n} error record(s) older than 30 days`)
+  })
   const recount = notesRecount(db)
   await boss.work<OrgJob>(QUEUES.notesRecount, async (jobs) => {
     for (const job of jobs) await recount(job.data)
@@ -32,6 +39,7 @@ async function main(): Promise<void> {
 
   await boss.schedule(QUEUES.supportExpire, '* * * * *')
   await boss.schedule(QUEUES.invitationsPurge, '17 9 * * *')
+  await boss.schedule(QUEUES.platformHourly, '7 * * * *')
   console.log('[worker] running')
 
   const stop = async (): Promise<void> => {

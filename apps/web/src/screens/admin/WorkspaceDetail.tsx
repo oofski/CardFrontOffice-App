@@ -132,6 +132,11 @@ export function AdminWorkspaceDetail() {
             <Link className="btn" to="/admin/audit" search={{ orgId: d.org.id }}>
               Audit log
             </Link>
+            {d.members.some((m) => m.userId === overview.data?.me.id) ? (
+              <a className="btn btn-primary" href={`/${d.org.slug}`} data-testid="open-own-workspace">
+                Open workspace →
+              </a>
+            ) : null}
           </>
         }
       />
@@ -180,9 +185,15 @@ export function AdminWorkspaceDetail() {
                       <td>{m.twoFactorEnabled ? <Badge tone="success">On</Badge> : <Badge>Off</Badge>}</td>
                       <td className="muted nowrap">{relativeDays(m.lastSeenAt)}</td>
                       <td style={{ textAlign: 'right' }}>
-                        <Button size="sm" variant="support" disabled={!d.org.allowSupportAccess} onClick={() => { setSupportFor(m); setReason('') }}>
-                          Open as {m.name.split(' ')[0]}
-                        </Button>
+                        {m.userId === overview.data?.me.id ? (
+                          <a className="btn btn-sm" href={`/${d.org.slug}`}>
+                            Open (you)
+                          </a>
+                        ) : (
+                          <Button size="sm" variant="support" disabled={!d.org.allowSupportAccess} onClick={() => { setSupportFor(m); setReason('') }}>
+                            Open as {m.name.split(' ')[0]}
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   ))}

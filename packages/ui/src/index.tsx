@@ -177,3 +177,36 @@ export function CopyButton({ text, label = 'Copy', size = 'sm' }: { text: string
     </Button>
   )
 }
+
+/**
+ * The Card Front Office mark: a green trading card with "CF" on its top band,
+ * as on the website. Fixed brand colours on purpose: the logo stays green
+ * whichever colour scheme a person picks.
+ */
+export function BrandMark({ size = 32, title }: { size?: number; title?: string }) {
+  return (
+    <svg width={Math.round(size * 0.78)} height={size} viewBox="0 0 39 50" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+      <rect x="1.5" y="1.5" width="36" height="47" rx="6.5" fill="#e3f6ec" stroke="#008a52" strokeWidth="3" />
+      <rect x="6" y="6" width="27" height="10" rx="2.5" fill="#008a52" />
+      <text x="8.6" y="14.1" fill="#ffffff" fontFamily="Inter, Arial, sans-serif" fontWeight="800" fontSize="7.6" letterSpacing="0.2">
+        CF
+      </text>
+      <rect x="26.2" y="9.2" width="3.6" height="3.6" rx="0.6" fill="#16c77a" />
+      <rect x="9" y="19.5" width="21" height="25" rx="2" fill="#008a52" />
+      <path d="M12.6 41.5 L26.4 22.5" stroke="#8fd9b6" strokeWidth="2.6" strokeLinecap="round" opacity="0.7" />
+    </svg>
+  )
+}
+
+/** Mark plus "Card Front Office", as in the website's header. */
+export function BrandLogo({ size = 30, sub }: { size?: number; sub?: ReactNode }) {
+  return (
+    <span className="brand-logo">
+      <BrandMark size={size} />
+      <span className="brand-words">
+        <span className="brand-name">Card Front Office</span>
+        {sub ? <span className="brand-sub">{sub}</span> : null}
+      </span>
+    </span>
+  )
+}

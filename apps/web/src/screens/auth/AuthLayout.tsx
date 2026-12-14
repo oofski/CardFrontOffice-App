@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BrandLogo } from '@cfo/ui'
 
 export function AuthLayout({ title, sub, children, footer }: { title: string; sub?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
@@ -6,8 +7,7 @@ export function AuthLayout({ title, sub, children, footer }: { title: string; su
       <div className="auth-card card">
         <div className="card-body stack">
           <div className="auth-brand">
-            <img src="/icon.svg" alt="" width={28} height={28} />
-            <span>Card Front Office</span>
+            <BrandLogo size={30} />
           </div>
           <div>
             <h1>{title}</h1>

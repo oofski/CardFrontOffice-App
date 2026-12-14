@@ -10,6 +10,8 @@ export const QUEUES = {
   supportExpire: 'support.expire',
   /** Delete invitations that expired more than 30 days ago. Nightly. */
   invitationsPurge: 'invitations.purge',
+  /** Record today's platform numbers for the CEO dashboard's charts, and drop old error records. Hourly. */
+  platformHourly: 'platform.hourly',
   /** Example org-scoped job: recount a workspace's notes into the audit log. */
   notesRecount: 'notes.recount'
 } as const

@@ -28,10 +28,12 @@ answer stays no.
    proves the rule fires.
 4. **Platform tables live outside RLS**: users, sessions, accounts,
    verifications, two-factor, orgs, memberships, invitations, roles, plans,
-   overrides, release flags, support sessions, audit log, and the console's
+   overrides, release flags, support sessions, audit log, the console's
    client records (`client_profiles`, `client_contacts`, `client_activities`,
-   `client_tasks`). Only platform code (`apps/api/src/routes/*.ts`,
-   `routes/admin`, `platform/`) touches them. The client records are staff
+   `client_tasks`) and its platform-wide figures (`platform_daily_stats`,
+   totals only, and `platform_errors`, no personal details). Only platform
+   code (`apps/api/src/routes/*.ts`, `routes/admin`, `platform/`) touches
+   them. The client records are staff
    notes ABOUT a client and are never shown to that client; console writes
    are audited as `admin.*` with the client's `org_id`, so **any audit view a
    client can open must leave out `admin.*` actions**.
@@ -100,12 +102,19 @@ Copy the shape of `apps/api/src/modules/notes/routes.ts`:
   `react-hooks/rules-of-hooks` is an error for this reason.
 - Colors come from CSS variables in `packages/ui/src/styles.css`. The brand
   ramp (`--brand-*`) is what a color scheme swaps; never hard-code a brand
-  blue in a component. Schemes are listed in `packages/domain/src/themes.ts`
+  colour in a component (the logo, `BrandMark`, is the one exception). Schemes are listed in `packages/domain/src/themes.ts`
   and `tests/unit/themes.test.ts` checks each for contrast. Orange is
   reserved for the support-access bar and red for danger, so neither is a
   scheme.
 - Writes from the browser send `x-cfo-request: 1` (`apps/web/src/lib/api.ts`
   does this); the API refuses non-auth writes without it.
+- **Never render TanStack's `<Navigate>` in a screen that reads the location**
+  (`useLocation`). Each address change re-renders the screen, `<Navigate>`
+  gets new props and navigates again, and the tab freezes: it froze `/admin`
+  and every workspace address for anyone signed out. Use `GoToSignIn`
+  (`shell/Root.tsx`), which navigates once.
+- The palette is the marketing website's: green `--brand-*` ramp, ink text,
+  grey-green panels, pill buttons. The logo is `BrandMark` in `@cfo/ui`.
 
 ## Support access
 

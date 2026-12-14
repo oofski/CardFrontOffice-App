@@ -26,6 +26,7 @@ import { AdminFlags } from './screens/admin/Flags'
 import { AdminOutbox } from './screens/admin/Outbox'
 import { AdminDashboard } from './screens/admin/Dashboard'
 import { AdminFollowUps } from './screens/admin/FollowUps'
+import { AdminErrors } from './screens/admin/Errors'
 
 /**
  * Every address in the app. Static paths (/sign-in, /admin ...) win over the
@@ -61,11 +62,12 @@ const admin = createRoute({ getParentRoute: () => root, path: '/admin', componen
 const adminIndex = createRoute({ getParentRoute: () => admin, path: '/', component: AdminDashboard })
 const adminClients = createRoute({ getParentRoute: () => admin, path: '/clients', component: AdminWorkspaces })
 const adminFollowUps = createRoute({ getParentRoute: () => admin, path: '/follow-ups', component: AdminFollowUps })
-const adminNew = createRoute({ getParentRoute: () => admin, path: '/new', component: AdminNewWorkspace })
+const adminNew = createRoute({ getParentRoute: () => admin, path: '/new', component: AdminNewWorkspace, validateSearch: optional('owner') })
 const adminDetail = createRoute({ getParentRoute: () => admin, path: '/workspaces/$orgId', component: AdminWorkspaceDetail })
 const adminAudit = createRoute({ getParentRoute: () => admin, path: '/audit', component: AdminAudit, validateSearch: optional('orgId') })
 const adminFlags = createRoute({ getParentRoute: () => admin, path: '/flags', component: AdminFlags })
 const adminOutbox = createRoute({ getParentRoute: () => admin, path: '/outbox', component: AdminOutbox })
+const adminErrors = createRoute({ getParentRoute: () => admin, path: '/errors', component: AdminErrors })
 
 const org = createRoute({ getParentRoute: () => root, path: '/$orgSlug', component: WorkspaceShell })
 const orgHome = createRoute({ getParentRoute: () => org, path: '/', component: Home })
@@ -88,7 +90,7 @@ const routeTree = root.addChildren([
   acceptInvite,
   welcome,
   account,
-  admin.addChildren([adminIndex, adminClients, adminFollowUps, adminNew, adminDetail, adminAudit, adminFlags, adminOutbox]),
+  admin.addChildren([adminIndex, adminClients, adminFollowUps, adminNew, adminDetail, adminAudit, adminFlags, adminOutbox, adminErrors]),
   org.addChildren([orgHome, notes, upgrade, settings.addChildren([settingsProfile, settingsMembers, settingsRoles, settingsSupport]), moduleRoute])
 ])
 

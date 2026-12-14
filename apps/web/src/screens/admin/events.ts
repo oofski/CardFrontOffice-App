@@ -1,0 +1,38 @@
+/** Audit-log actions in plain words, for the console's timelines and the dashboard's activity feed. */
+const EVENT_WORDS: Record<string, string> = {
+  'workspace.create': 'Workspace created',
+  'admin.workspace.create': 'Workspace created by Card Front Office',
+  'admin.workspace.update': 'Plan or account details changed',
+  'admin.override.create': 'Feature switch added',
+  'admin.override.revoke': 'Feature switch ended',
+  'admin.release_flag.set': 'Release switch changed',
+  'admin.release_flag.remove': 'Release switch removed',
+  'admin.crm.profile.update': 'Client record updated',
+  'admin.crm.activity.create': 'Note logged',
+  'admin.crm.activity.delete': 'Note deleted',
+  'admin.crm.contact.create': 'Contact added',
+  'admin.crm.contact.update': 'Contact changed',
+  'admin.crm.contact.delete': 'Contact removed',
+  'admin.crm.task.create': 'Follow-up added',
+  'admin.crm.task.update': 'Follow-up updated',
+  'invitation.create': 'Someone was invited',
+  'invitation.accept': 'An invitation was accepted',
+  'invitation.cancel': 'An invitation was cancelled',
+  'member.role.update': 'Someone’s role changed',
+  'member.remove': 'Someone was removed',
+  'support.start': 'Support visit started',
+  'support.end': 'Support visit ended',
+  'support.expire': 'Support visit timed out',
+  'workspace.update': 'Workspace details changed',
+  'workspace.logo.update': 'Logo uploaded',
+  'workspace.logo.remove': 'Logo removed',
+  'workspace.support_access.update': 'Support access setting changed',
+  'platform.grant-admin': 'Admin access granted',
+  'platform.revoke-admin': 'Admin access removed',
+  'platform.reset-two-factor': 'Two-step reset',
+  'note.create': 'A note was added',
+  'note.update': 'A note was edited',
+  'note.delete': 'A note was deleted'
+}
+
+export const eventWords = (action: string): string => EVENT_WORDS[action] ?? action.replace(/[._-]/g, ' ')

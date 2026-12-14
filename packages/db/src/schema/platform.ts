@@ -370,6 +370,47 @@ export const clientTasks = pgTable(
   (t) => [index('client_tasks_org_idx').on(t.orgId), index('client_tasks_open_due_idx').on(t.doneAt, t.dueDate)]
 )
 
+// ---------------------------------------------------------------- the console's dashboard
+
+/**
+ * One row per day (in the platform's time zone) of the numbers the CEO view
+ * charts over time: monthly revenue, paying clients, people using the app.
+ * Written by the worker every hour and whenever the dashboard is opened, so
+ * the day's row ends up holding that day's last figures. Totals across all
+ * clients only, never a client's own data. Our internal workspaces are left out.
+ */
+export const platformDailyStats = pgTable('platform_daily_stats', {
+  day: date('day', { mode: 'string' }).primaryKey(),
+  monthlyRevenueCents: bigint('monthly_revenue_cents', { mode: 'number' }).notNull().default(0),
+  payingClients: integer('paying_clients').notNull().default(0),
+  trialClients: integer('trial_clients').notNull().default(0),
+  clients: integer('clients').notNull().default(0),
+  people: integer('people').notNull().default(0),
+  activePeople7d: integer('active_people_7d').notNull().default(0),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+/**
+ * Server errors (HTTP 5xx) the API answered, so the console can show what broke
+ * without opening Render's logs. No request bodies, no cookies, no query
+ * strings; the message is shortened and anything shaped like an email address
+ * or a database key value is blanked before it is stored. Kept 30 days.
+ */
+export const platformErrors = pgTable(
+  'platform_errors',
+  {
+    id: id(),
+    method: text('method').notNull(),
+    /** The route pattern (/api/o/:orgSlug/notes/:id), not the address with its ids. */
+    route: text('route').notNull(),
+    status: integer('status').notNull(),
+    code: text('code'),
+    message: text('message').notNull(),
+    createdAt: createdAt()
+  },
+  (t) => [index('platform_errors_created_idx').on(t.createdAt)]
+)
+
 /** Tables that are allowed to live outside row-level security. Everything else must be a business table. */
 export const PLATFORM_TABLES = [
   'users',
@@ -388,5 +429,7 @@ export const PLATFORM_TABLES = [
   'client_profiles',
   'client_contacts',
   'client_activities',
-  'client_tasks'
+  'client_tasks',
+  'platform_daily_stats',
+  'platform_errors'
 ] as const

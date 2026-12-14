@@ -26,13 +26,13 @@ test('admin creates a customer workspace and opens it through support access', a
   await admin.getByRole('button', { name: 'Verify' }).click()
   // A platform admin with no workspace of their own lands on /admin.
   await admin.waitForURL(/\/admin$/)
-  await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(admin.getByText('CEO dashboard', { exact: true })).toBeVisible()
   await expect(admin.getByTestId('mrr')).toBeVisible()
 
   // Create a workspace for a customer.
   const slug = uniqueSlug('customer')
   const ownerEmail = uniqueEmail('customer.owner')
-  await admin.getByRole('link', { name: 'New workspace' }).first().click()
+  await admin.getByRole('link', { name: 'Add a client' }).first().click()
   await admin.getByLabel('Business name').fill('Example Wholesale Co')
   await admin.getByLabel('Short name').fill(slug)
   await admin.getByLabel('Plan').selectOption('solo')
@@ -52,7 +52,7 @@ test('admin creates a customer workspace and opens it through support access', a
 
   // The client's page opens on Overview: record the relationship, a
   // follow-up (dated in the past, so it is due whatever today is) and a note.
-  await admin.getByRole('link', { name: 'Open workspace detail' }).click()
+  await admin.getByRole('link', { name: 'Client page' }).click()
   await expect(admin.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible()
   await admin.getByLabel('Stage', { exact: true }).selectOption('active')
   await admin.getByLabel('Monthly price', { exact: true }).fill('149')
@@ -70,9 +70,9 @@ test('admin creates a customer workspace and opens it through support access', a
   // list shows the stage and price.
   await admin.getByRole('link', { name: 'Dashboard', exact: true }).click()
   await expect(admin.getByTestId('needs-a-look')).toContainText('Call about their first card show')
-  await admin.getByRole('link', { name: 'Follow-ups', exact: true }).click()
+  await admin.getByRole('link', { name: /^Follow-ups/ }).click()
   await expect(admin.getByTestId('follow-ups')).toContainText('Example Wholesale Co')
-  await admin.getByRole('link', { name: 'Clients', exact: true }).click()
+  await admin.getByRole('link', { name: 'All clients', exact: true }).first().click()
   const row = admin.getByRole('row').filter({ hasText: 'Example Wholesale Co' })
   await expect(row).toContainText('Active')
   await expect(row).toContainText('$149.00')
@@ -100,10 +100,10 @@ test('admin creates a customer workspace and opens it through support access', a
   await banner.getByRole('button', { name: 'End' }).click()
   await admin.waitForURL(/\/admin$/)
   await expect(admin.getByTestId('support-banner')).toHaveCount(0)
-  await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(admin.getByTestId('mrr')).toBeVisible()
 
   // The audit log shows the visit, under the customer AND the admin.
-  await admin.getByRole('link', { name: 'Audit log' }).click()
+  await admin.getByRole('link', { name: 'Audit log', exact: true }).click()
   await admin.getByLabel('Action contains').fill('support.')
   const startRow = admin.locator('[data-testid=audit-row][data-action="support.start"]').filter({ hasText: 'Example Wholesale Co' })
   await expect(startRow).toHaveCount(1)

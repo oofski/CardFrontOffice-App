@@ -45,6 +45,6 @@ describe('colour schemes', () => {
 
   it('the default is the website palette', () => {
     expect(DEFAULT_THEME).toBe('website')
-    expect(ramp('website')['brand-500']).toBe('#3358ff')
+    expect(ramp('website')['brand-500']).toBe('#00854f')
   })
 })

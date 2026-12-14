@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, Outlet, useLocation, useParams } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useParams } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { MODULES, type ModuleKey } from '@cfo/entitlements'
 import { Badge, Button, CenterLoader, Notice } from '@cfo/ui'
 import { isApiError, orgApi } from '../lib/api'
-import { auth } from '../lib/auth'
+import { signOutAndLeave } from '../lib/auth'
 import { moduleState, useMe, useWorkspaceQuery, WorkspaceProvider } from '../lib/session'
 import type { Me, WorkspaceContext } from '../lib/types'
 import { TwoFactorSetup } from '../screens/TwoFactorSetup'
-import { NotFound } from './Root'
+import { GoToSignIn, NotFound } from './Root'
 
 const SIDEBAR_MODULES = (Object.values(MODULES) as Array<(typeof MODULES)[ModuleKey]>).filter((m) => m.key !== 'home').sort((a, b) => a.order - b.order)
 
@@ -27,9 +27,9 @@ export function WorkspaceShell() {
   useEffect(() => setMenuOpen(false), [location.pathname])
 
   if (me.isLoading || ws.isLoading) return <CenterLoader />
-  if (!me.data?.user) return <Navigate to="/sign-in" search={{ next: location.pathname }} />
+  if (!me.data?.user) return <GoToSignIn next={location.pathname} />
   if (ws.isError || !ws.data) {
-    if (isApiError(ws.error, undefined, 401)) return <Navigate to="/sign-in" search={{ next: location.pathname }} />
+    if (isApiError(ws.error, undefined, 401)) return <GoToSignIn next={location.pathname} />
     return <NotFound what="workspace" />
   }
   const w = ws.data
@@ -73,6 +73,7 @@ export function WorkspaceShell() {
 }
 
 function Sidebar({ me, ws }: { me: Me; ws: WorkspaceContext }) {
+  const qc = useQueryClient()
   const slug = ws.org.slug
   const [switcher, setSwitcher] = useState(false)
   const open = SIDEBAR_MODULES.filter((m) => moduleState(ws, m.key) === 'open')
@@ -149,13 +150,7 @@ function Sidebar({ me, ws }: { me: Me; ws: WorkspaceContext }) {
           {me.user?.name ?? 'My account'}
         </Link>
         {!inSupport ? (
-          <button
-            className="nav-link as-button"
-            onClick={async () => {
-              await auth.signOut().catch(() => undefined)
-              window.location.assign('/sign-in')
-            }}
-          >
+          <button className="nav-link as-button" onClick={() => void signOutAndLeave(() => qc.clear())}>
             Sign out
           </button>
         ) : null}

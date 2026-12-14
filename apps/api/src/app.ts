@@ -8,6 +8,7 @@ import type { Auth } from './auth'
 import type { Config } from './config'
 import type { Mailer } from './mail'
 import { HttpError } from './platform/errors'
+import { recordServerError } from './platform/errorLog'
 import { createOrgRouter, type RegisteredOrgRoute } from './platform/orgRoute'
 import type { Storage } from './storage'
 import { registerAuthRoutes } from './routes/auth'
@@ -62,6 +63,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {
+      if (err.status >= 500) void recordServerError(deps.db, { method: req.method, route: req.routeOptions?.url ?? 'unknown', status: err.status, code: err.code, message: err.message })
       return reply.status(err.status).send({ code: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) })
     }
     const e = err as { statusCode?: number; code?: string; message?: string }
@@ -69,13 +71,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return reply.status(e.statusCode).send({ code: e.code ?? 'bad_request', message: e.message ?? 'Bad request.' })
     }
     req.log.error(err)
-    return reply.status(500).send({ code: 'server_error', message: 'Something went wrong on our side. Try again; if it keeps happening, tell us.' })
+    const status = e.statusCode && e.statusCode >= 500 ? e.statusCode : 500
+    void recordServerError(deps.db, { method: req.method, route: req.routeOptions?.url ?? 'unknown', status, code: e.code ?? null, message: e.message })
+    return reply.status(status).send({ code: 'server_error', message: 'Something went wrong on our side. Try again; if it keeps happening, tell us.' })
   })
 
   registerSystemRoutes(app, { db: deps.db, storage: deps.storage, version: deps.version, appEnv: config.APP_ENV })
   registerAuthRoutes(app, { auth: deps.auth, db: deps.db, baseURL: config.BETTER_AUTH_URL })
   registerWorkspaceRoutes(app, { db: deps.db, auth: deps.auth })
-  registerAdminRoutes(app, { db: deps.db, auth: deps.auth, mailer: deps.mailer, baseURL: config.BETTER_AUTH_URL, appEnv: config.APP_ENV, platformTimeZone: config.PLATFORM_TIME_ZONE, requireTwoFactor: config.requireTwoFactor })
+  registerAdminRoutes(app, {
+    db: deps.db,
+    auth: deps.auth,
+    mailer: deps.mailer,
+    baseURL: config.BETTER_AUTH_URL,
+    appEnv: config.APP_ENV,
+    platformTimeZone: config.PLATFORM_TIME_ZONE,
+    requireTwoFactor: config.requireTwoFactor,
+    version: deps.version
+  })
 
   // Every workspace route, platform and module alike, goes through the org router.
   const org = createOrgRouter(app, { db: deps.db, auth: deps.auth, production, requireTwoFactor: config.requireTwoFactor })

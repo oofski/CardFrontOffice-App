@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, lte, notLike, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lte, notLike, or, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { ACTIVITY_KINDS, businessToday, CLIENT_STAGES, isBusinessDate, normalizeTag, REVENUE_STATUSES } from '@cfo/domain'
@@ -10,11 +10,16 @@ import {
   clientTasks,
   members,
   organizations,
+  platformDailyStats,
+  platformErrors,
+  QUEUES,
+  recordPlatformDay,
   subscriptions,
   supportSessions,
   users,
   type Db
 } from '@cfo/db/platform'
+import { PLAN_KEYS, PLANS } from '@cfo/entitlements'
 import type { Auth } from '../../auth'
 import { writeAudit } from '../../audit'
 import { badRequest, notFound } from '../../platform/errors'
@@ -37,6 +42,10 @@ export interface CrmDeps {
   /** The console's "today": follow-ups fall due on calendar days in this zone. */
   platformTimeZone: string
   requireTwoFactor?: boolean
+  /** For the dashboard's health panel. */
+  version?: string
+  appEnv?: string
+  mailer?: { kind: string }
 }
 
 const DAY = 86400_000
@@ -343,18 +352,56 @@ export function registerCrmRoutes(app: FastifyInstance, deps: CrmDeps): void {
 
   // ------------------------------------------------------------------ dashboard
 
+  /** The counts beside the console's menu. Cheap: polled every minute. */
+  app.get('/api/admin/badges', async (req) => {
+    await admin(req)
+    const [due] = await db.select({ n: sql<number>`count(*)::int` }).from(clientTasks).where(and(isNull(clientTasks.doneAt), lte(clientTasks.dueDate, today())))
+    const [errs] = await db.select({ n: sql<number>`count(*)::int` }).from(platformErrors).where(gt(platformErrors.createdAt, new Date(Date.now() - DAY)))
+    return { followUpsDue: due?.n ?? 0, errorsLast24h: errs?.n ?? 0 }
+  })
+
+  /** Server errors, newest first: what broke, where, and how often. */
+  app.get('/api/admin/errors', async (req) => {
+    await admin(req)
+    const recent = await db.select().from(platformErrors).orderBy(desc(platformErrors.createdAt)).limit(200)
+    const byRoute = await db
+      .select({
+        method: platformErrors.method,
+        route: platformErrors.route,
+        count: sql<number>`count(*)::int`,
+        lastAt: sql<Date>`max(${platformErrors.createdAt})`
+      })
+      .from(platformErrors)
+      .where(gt(platformErrors.createdAt, new Date(Date.now() - 7 * DAY)))
+      .groupBy(platformErrors.method, platformErrors.route)
+      .orderBy(desc(sql`count(*)`))
+      .limit(20)
+    const [n] = await db
+      .select({
+        day: sql<number>`count(*) filter (where ${platformErrors.createdAt} > now() - interval '1 day')::int`,
+        week: sql<number>`count(*) filter (where ${platformErrors.createdAt} > now() - interval '7 days')::int`
+      })
+      .from(platformErrors)
+    return { last24h: n?.day ?? 0, last7d: n?.week ?? 0, byRoute, recent }
+  })
+
   /**
-   * The CEO view: clients, money, use, and what needs attention today. Our own
-   * test workspaces (is_internal) are left out of every number.
+   * The CEO view: money, clients, use, health and what needs attention today.
+   * Our own test and demo workspaces (is_internal) are left out of every number.
    *
    * Monthly revenue is the sum of the prices recorded on each client whose
    * subscription is active or past due; trials show separately as projected.
-   * Stripe becomes the source of those prices when billing arrives.
+   * Stripe becomes the source of those prices when billing arrives. The
+   * revenue chart reads platform_daily_stats, which this call and the worker
+   * keep current; months before the first recorded day have no bar.
    */
   app.get('/api/admin/dashboard', async (req) => {
     await admin(req)
     const now = Date.now()
     const day = today()
+    const tz = deps.platformTimeZone
+    await recordPlatformDay(db, tz, now)
+
     const rows = await db
       .select({
         id: organizations.id,
@@ -374,19 +421,70 @@ export function registerCrmRoutes(app: FastifyInstance, deps: CrmDeps): void {
       .leftJoin(clientProfiles, eq(clientProfiles.orgId, organizations.id))
       .where(eq(organizations.isInternal, false))
 
-    const ref = (r: (typeof rows)[number], detail?: string) => ({ id: r.id, name: r.name, ...(detail ? { detail } : {}) })
-    const countBy = (key: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((m, r) => ((m[key(r)] = (m[key(r)] ?? 0) + 1), m), {})
-    const sum = (list: typeof rows) => list.reduce((n, r) => n + (r.price ?? 0), 0)
-    const isRevenue = (r: (typeof rows)[number]) => (REVENUE_STATUSES as readonly string[]).includes(r.status ?? '')
+    type Row = (typeof rows)[number]
+    const ref = (r: Row, detail?: string) => ({ id: r.id, name: r.name, ...(detail ? { detail } : {}) })
+    const countBy = (key: (r: Row) => string) => rows.reduce<Record<string, number>>((m, r) => ((m[key(r)] = (m[key(r)] ?? 0) + 1), m), {})
+    const sum = (list: Row[]) => list.reduce((n, r) => n + (r.price ?? 0), 0)
+    const isRevenue = (r: Row) => (REVENUE_STATUSES as readonly string[]).includes(r.status ?? '')
 
     const paying = rows.filter(isRevenue)
     const trialing = rows.filter((r) => r.status === 'trialing')
     const mrrCents = sum(paying)
     const trialCents = sum(trialing)
+    const pricedPaying = paying.filter((r) => r.price != null)
 
-    const [people] = await db.execute<{ total: number; active: number }>(sql`
+    // Revenue by plan, in the order plans are sold.
+    const byPlan = PLAN_KEYS.map((k) => {
+      const list = rows.filter((r) => (r.plan ?? 'break_desk') === k)
+      const pays = list.filter(isRevenue)
+      return { plan: k, label: PLANS[k].label, clients: list.length, paying: pays.length, monthlyCents: sum(pays) }
+    })
+
+    // Months, oldest first: the twelve ending with this one, in the platform's zone.
+    const months: string[] = []
+    {
+      const [y, m] = day.split('-').map(Number) as [number, number]
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(Date.UTC(y, m - 1 - i, 15))
+        months.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`)
+      }
+    }
+    const newByMonthRows = await db.execute<{ month: string; n: number }>(sql`
+      select to_char(o.created_at at time zone ${tz}, 'YYYY-MM') as month, count(*)::int as n
+      from ${organizations} o where not o.is_internal and o.created_at > now() - interval '13 months'
+      group by 1`)
+    const newBy = new Map(newByMonthRows.rows.map((r) => [r.month, r.n]))
+
+    // The revenue chart: each month's last recorded day, and the last 30 days.
+    const monthly = await db.execute<{ month: string; cents: string | number; paying: number }>(sql`
+      select distinct on (to_char(day, 'YYYY-MM')) to_char(day, 'YYYY-MM') as month, monthly_revenue_cents as cents, paying_clients as paying
+      from ${platformDailyStats} where day >= ${`${months[0]}-01`}::date
+      order by to_char(day, 'YYYY-MM'), day desc`)
+    const byMonth = new Map(monthly.rows.map((r) => [r.month, { cents: Number(r.cents), paying: r.paying }]))
+    const daily = await db
+      .select({ day: platformDailyStats.day, cents: platformDailyStats.monthlyRevenueCents, paying: platformDailyStats.payingClients, active: platformDailyStats.activePeople7d })
+      .from(platformDailyStats)
+      .where(gte(platformDailyStats.day, sql`${day}::date - 29`))
+      .orderBy(asc(platformDailyStats.day))
+    const dailyBy = new Map(daily.map((d) => [d.day, d]))
+    const last30: string[] = []
+    {
+      const base = new Date(`${day}T12:00:00Z`).getTime()
+      for (let i = 29; i >= 0; i--) last30.push(new Date(base - i * DAY).toISOString().slice(0, 10))
+    }
+    const [first] = await db.select({ day: platformDailyStats.day }).from(platformDailyStats).orderBy(asc(platformDailyStats.day)).limit(1)
+    const [monthAgo] = await db
+      .select({ cents: platformDailyStats.monthlyRevenueCents })
+      .from(platformDailyStats)
+      .where(lte(platformDailyStats.day, sql`${day}::date - 30`))
+      .orderBy(desc(platformDailyStats.day))
+      .limit(1)
+
+    const [people] = await db.execute<{ total: number; today: number; week: number; month: number }>(sql`
       select count(distinct m.user_id)::int as total,
-             count(distinct m.user_id) filter (where u.last_seen_at > now() - interval '7 days')::int as active
+             count(distinct m.user_id) filter (where u.last_seen_at > now() - interval '1 day')::int as today,
+             count(distinct m.user_id) filter (where u.last_seen_at > now() - interval '7 days')::int as week,
+             count(distinct m.user_id) filter (where u.last_seen_at > now() - interval '30 days')::int as month
       from ${members} m
       join ${users} u on u.id = m.user_id
       join ${organizations} o on o.id = m.organization_id
@@ -407,19 +505,54 @@ export function registerCrmRoutes(app: FastifyInstance, deps: CrmDeps): void {
       })
       .from(supportSessions)
 
+    // What happened lately, across every client. Like every figure here, it
+    // leaves out internal workspaces; the full record is the audit log.
+    const activity = await db
+      .select({ id: auditLog.id, action: auditLog.action, orgId: auditLog.orgId, orgName: organizations.name, userName: nameOf(auditLog.userId), createdAt: auditLog.createdAt })
+      .from(auditLog)
+      .leftJoin(organizations, eq(organizations.id, auditLog.orgId))
+      .where(
+        and(
+          notLike(auditLog.action, 'job.%'),
+          notLike(auditLog.action, 'user.preferences.%'),
+          or(isNull(auditLog.orgId), eq(organizations.isInternal, false))
+        )
+      )
+      .orderBy(desc(auditLog.createdAt))
+      .limit(8)
+
+    // Health: errors, and whether the worker is running (it finishes a job every minute).
+    const [errs] = await db
+      .select({
+        day: sql<number>`count(*) filter (where ${platformErrors.createdAt} > now() - interval '1 day')::int`,
+        week: sql<number>`count(*) filter (where ${platformErrors.createdAt} > now() - interval '7 days')::int`,
+        lastAt: sql<Date | null>`max(${platformErrors.createdAt})`
+      })
+      .from(platformErrors)
+    let workerLastRunAt: Date | null = null
+    try {
+      const w = await db.execute<{ at: Date | string | null }>(sql`select max(completed_on) as at from pgboss.job where name = ${QUEUES.supportExpire} and state = 'completed'`)
+      const at = w.rows[0]?.at
+      workerLastRunAt = at ? new Date(at) : null
+    } catch {
+      workerLastRunAt = null
+    }
+
     // Quiet is measured from the last sign-in, or from the day the client was
     // created if nobody has signed in yet: a client made this morning is new,
     // not quiet.
     const quietSince = now - 14 * DAY
-    const seenAt = (r: (typeof rows)[number]): number => (r.lastActiveAt ?? r.createdAt).getTime()
+    const seenAt = (r: Row): number => (r.lastActiveAt ?? r.createdAt).getTime()
     const quiet = rows.filter((r) => ['active', 'trialing', 'past_due'].includes(r.status ?? '') && seenAt(r) < quietSince).sort((a, b) => seenAt(a) - seenAt(b))
     const trialsEnding = trialing
       .filter((r) => r.currentPeriodEnd && r.currentPeriodEnd.getTime() < now + 14 * DAY)
       .sort((a, b) => a.currentPeriodEnd!.getTime() - b.currentPeriodEnd!.getTime())
+    const withPeople = rows.filter((r) => r.people > 0)
 
     return {
       today: day,
-      timeZone: deps.platformTimeZone,
+      timeZone: tz,
+      generatedAt: new Date(now).toISOString(),
       clients: {
         total: rows.length,
         byStage: Object.fromEntries(CLIENT_STAGES.map((s) => [s, countBy((r) => r.stage ?? 'onboarding')[s] ?? 0])),
@@ -427,17 +560,35 @@ export function registerCrmRoutes(app: FastifyInstance, deps: CrmDeps): void {
         newLast7Days: rows.filter((r) => r.createdAt.getTime() > now - 7 * DAY).length,
         newLast30Days: rows.filter((r) => r.createdAt.getTime() > now - 30 * DAY).length,
         activeLast7Days: rows.filter((r) => r.lastActiveAt && r.lastActiveAt.getTime() > now - 7 * DAY).length,
+        newByMonth: months.map((m) => ({ month: m, count: newBy.get(m) ?? 0 })),
         newest: [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 5).map((r) => ({ ...ref(r), createdAt: r.createdAt, plan: r.plan }))
       },
       revenue: {
         monthlyCents: mrrCents,
+        annualRunRateCents: mrrCents * 12,
+        avgPerPayingCents: pricedPaying.length ? Math.round(sum(pricedPaying) / pricedPaying.length) : 0,
         payingClients: paying.length,
         trialClients: trialing.length,
         trialMonthlyCents: trialCents,
         projectedMonthlyCents: mrrCents + trialCents,
-        unpriced: paying.filter((r) => r.price == null).map((r) => ref(r))
+        changeLast30DaysCents: monthAgo ? mrrCents - monthAgo.cents : null,
+        unpriced: paying.filter((r) => r.price == null).map((r) => ref(r)),
+        byPlan,
+        top: [...pricedPaying]
+          .sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
+          .slice(0, 6)
+          .map((r) => ({ ...ref(r), plan: r.plan, monthlyCents: r.price ?? 0, people: r.people })),
+        trackingSince: first?.day ?? null,
+        byMonth: months.map((m) => ({ month: m, monthlyCents: byMonth.get(m)?.cents ?? null, payingClients: byMonth.get(m)?.paying ?? null })),
+        byDay: last30.map((d) => ({ day: d, monthlyCents: dailyBy.get(d)?.cents ?? null, payingClients: dailyBy.get(d)?.paying ?? null }))
       },
-      people: { total: people?.total ?? 0, activeLast7Days: people?.active ?? 0 },
+      people: {
+        total: people?.total ?? 0,
+        activeToday: people?.today ?? 0,
+        activeLast7Days: people?.week ?? 0,
+        activeLast30Days: people?.month ?? 0,
+        perClient: withPeople.length ? Math.round((withPeople.reduce((n, r) => n + r.people, 0) / withPeople.length) * 10) / 10 : 0
+      },
       attention: {
         followUpsDue: due.map((t) => ({ ...t, overdue: !!t.dueDate && t.dueDate < day })),
         openFollowUps: openTasks?.n ?? 0,
@@ -446,8 +597,19 @@ export function registerCrmRoutes(app: FastifyInstance, deps: CrmDeps): void {
         atRisk: rows.filter((r) => r.stage === 'at_risk').map((r) => ref(r)),
         quiet: quiet.slice(0, 8).map((r) => ({ ...ref(r), lastActiveAt: r.lastActiveAt }))
       },
-      support: { visitsLast7Days: visits?.week ?? 0, activeNow: visits?.now ?? 0 }
+      support: { visitsLast7Days: visits?.week ?? 0, activeNow: visits?.now ?? 0 },
+      activity,
+      system: {
+        version: deps.version ?? 'dev',
+        environment: deps.appEnv ?? 'local',
+        mail: deps.mailer?.kind ?? 'dev',
+        database: 'ok' as const,
+        workerLastRunAt,
+        workerOk: workerLastRunAt ? now - workerLastRunAt.getTime() < 5 * 60_000 : false,
+        errorsLast24h: errs?.day ?? 0,
+        errorsLast7d: errs?.week ?? 0,
+        lastErrorAt: errs?.lastAt ?? null
+      }
     }
   })
-
 }

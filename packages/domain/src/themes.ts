@@ -1,8 +1,9 @@
 /**
  * COLOUR SCHEMES a person can choose (My account → Appearance).
  *
- * The default, "website", is the palette of the web app this product grew
- * from: the same blue accent, greys and type. The others change ONLY the
+ * The default, "website", is the marketing website's palette
+ * (cardfrontoffice.com): its green accent, ink and grey-green panels. The
+ * others change ONLY the
  * accent ramp; text, surfaces, borders and the warning/danger/success colours
  * stay put, so every contrast pair in the stylesheet still holds. Each accent
  * was checked: white on its 500 is at least 5:1, and its 700 on its pale tint
@@ -15,15 +16,15 @@
  * [data-theme="<key>"] blocks; tests/unit/themes.test.ts fails if a key here
  * has no block there.
  */
-export const THEME_KEYS = ['website', 'indigo', 'teal', 'green', 'violet', 'graphite'] as const
+export const THEME_KEYS = ['website', 'blue', 'indigo', 'teal', 'violet', 'graphite'] as const
 export type ThemeKey = (typeof THEME_KEYS)[number]
 export const DEFAULT_THEME: ThemeKey = 'website'
 
 export const THEMES: Record<ThemeKey, { key: ThemeKey; label: string; swatch: string }> = {
-  website: { key: 'website', label: 'Website blue', swatch: '#3358ff' },
+  website: { key: 'website', label: 'Website green', swatch: '#00854f' },
+  blue: { key: 'blue', label: 'Blue', swatch: '#3358ff' },
   indigo: { key: 'indigo', label: 'Indigo', swatch: '#4f46e5' },
   teal: { key: 'teal', label: 'Teal', swatch: '#0f766e' },
-  green: { key: 'green', label: 'Green', swatch: '#15803d' },
   violet: { key: 'violet', label: 'Violet', swatch: '#7c3aed' },
   graphite: { key: 'graphite', label: 'Graphite', swatch: '#374151' }
 }

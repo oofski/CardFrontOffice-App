@@ -4,6 +4,7 @@ import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, CLIENT_STAGE_LABELS, CLIENT_STAGE
 import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Field, Input, Notice, Select, Textarea } from '@cfo/ui'
 import { api, errorMessage } from '../../lib/api'
 import { formatDay, formatInstant } from '../../lib/format'
+import { eventWords } from './events'
 
 interface Contact {
   id: string
@@ -48,28 +49,6 @@ export function useStaff() {
 }
 
 /** What an audit action means, in words, for the client's timeline. */
-const EVENT_WORDS: Record<string, string> = {
-  'workspace.create': 'Workspace created',
-  'admin.workspace.create': 'Workspace created by Card Front Office',
-  'admin.workspace.update': 'Plan or account details changed',
-  'admin.override.create': 'Feature switch added',
-  'admin.override.revoke': 'Feature switch ended',
-  'invitation.create': 'Someone was invited',
-  'invitation.accept': 'An invitation was accepted',
-  'invitation.cancel': 'An invitation was cancelled',
-  'member.role.update': 'Someone’s role changed',
-  'member.remove': 'Someone was removed',
-  'support.start': 'Support visit started',
-  'support.end': 'Support visit ended',
-  'workspace.update': 'Workspace details changed',
-  'workspace.logo.update': 'Logo uploaded',
-  'workspace.logo.remove': 'Logo removed',
-  'workspace.support_access.update': 'Support access setting changed',
-  'note.create': 'A note was added',
-  'note.update': 'A note was edited',
-  'note.delete': 'A note was deleted'
-}
-const eventWords = (action: string) => EVENT_WORDS[action] ?? action.replace(/[._]/g, ' ')
 
 /**
  * The Overview tab of a client's page in the console: the relationship

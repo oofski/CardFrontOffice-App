@@ -57,10 +57,17 @@ const createBody = z.object({
   slug: z.string().trim().toLowerCase(),
   timeZone: z.string().refine(isValidTimeZone, 'Choose a real time zone'),
   plan: z.enum(PLAN_KEYS),
-  ownerEmail: z.email().transform((e) => e.trim().toLowerCase()),
+  /** Who owns it: "invite" emails ownerEmail an invitation; "me" makes the admin the owner at once (a demo or test workspace). */
+  owner: z.enum(['invite', 'me']).default('invite'),
+  ownerEmail: z
+    .email()
+    .transform((e) => e.trim().toLowerCase())
+    .optional(),
   /** Optional free period, in days, e.g. 60 for a design partner. */
   freeDays: z.number().int().min(1).max(365).optional(),
   isInternal: z.boolean().optional()
+}).superRefine((b, ctx) => {
+  if (b.owner === 'invite' && !b.ownerEmail) ctx.addIssue({ code: 'custom', path: ['ownerEmail'], message: "Enter the owner's email" })
 })
 
 const updateBody = z.object({
@@ -99,7 +106,10 @@ const flagBody = z.object({
   note: z.string().max(500).nullable().optional()
 })
 
-export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: Auth; mailer: Mailer; baseURL: string; appEnv: string; platformTimeZone: string; requireTwoFactor: boolean }): void {
+export function registerAdminRoutes(
+  app: FastifyInstance,
+  deps: { db: Db; auth: Auth; mailer: Mailer; baseURL: string; appEnv: string; platformTimeZone: string; requireTwoFactor: boolean; version: string }
+): void {
   const { db } = deps
   const admin = (req: Parameters<typeof requirePlatformAdmin>[1]) => requirePlatformAdmin(deps, req)
 
@@ -108,6 +118,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: 
     return {
       me: { id: s.user.id, name: s.user.name },
       environment: deps.appEnv,
+      version: deps.version,
       requireTwoFactor: deps.requireTwoFactor,
       plans: PLAN_KEYS.map((k) => PLANS[k]),
       addOns: ADD_ON_KEYS,
@@ -164,7 +175,11 @@ export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: 
     }))
   })
 
-  /** White-glove: make a workspace for a customer and email its owner an invitation. */
+  /**
+   * White-glove: make a workspace for a customer and email its owner an
+   * invitation. Or, with owner "me", a workspace the admin owns from the
+   * start: a demo to show prospects, or a place to try the app as a client.
+   */
   app.post('/api/admin/workspaces', async (req) => {
     const s = await admin(req)
     const body = parse(createBody, req.body)
@@ -174,18 +189,25 @@ export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: 
       timeZone: body.timeZone,
       plan: body.plan,
       status: body.freeDays ? 'trialing' : 'active',
-      isInternal: body.isInternal ?? false
+      isInternal: body.isInternal ?? false,
+      ownerUserId: body.owner === 'me' ? s.user.id : null
     })
     if (body.freeDays) {
       await db.update(subscriptions).set({ currentPeriodEnd: new Date(Date.now() + body.freeDays * 86400_000) }).where(eq(subscriptions.orgId, org.id))
     }
+    if (body.owner === 'me') {
+      await writeAudit(db, { orgId: org.id, userId: s.user.id, action: 'admin.workspace.create', entity: 'organization', entityId: org.id, after: body, ip: req.ip })
+      await db.update(users).set({ lastOrgId: org.id }).where(eq(users.id, s.user.id))
+      return { id: org.id, slug: org.slug, inviteUrl: null }
+    }
+    const ownerEmail = body.ownerEmail!
     const [inv] = await db
       .insert(invitations)
-      .values({ organizationId: org.id, email: body.ownerEmail, role: 'owner', status: 'pending', inviterId: s.user.id, expiresAt: new Date(Date.now() + 7 * 86400_000) })
+      .values({ organizationId: org.id, email: ownerEmail, role: 'owner', status: 'pending', inviterId: s.user.id, expiresAt: new Date(Date.now() + 7 * 86400_000) })
       .returning({ id: invitations.id })
     await writeAudit(db, { orgId: org.id, userId: s.user.id, action: 'admin.workspace.create', entity: 'organization', entityId: org.id, after: body, ip: req.ip })
     const url = inviteUrl(deps.baseURL, inv!.id)
-    await deps.mailer.send(ownerInviteEmail({ to: body.ownerEmail, orgName: body.name, url }))
+    await deps.mailer.send(ownerInviteEmail({ to: ownerEmail, orgName: body.name, url }))
     return { id: org.id, slug: org.slug, inviteUrl: url }
   })
 

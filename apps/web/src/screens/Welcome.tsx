@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { isValidTimeZone, slugProblem, suggestSlug } from '@cfo/domain'
 import { Button, Card, CenterLoader, Field, Input, Notice } from '@cfo/ui'
 import { api, errorMessage } from '../lib/api'
+import { signOutAndLeave } from '../lib/auth'
 import { browserTimeZone } from '../lib/format'
 import { useMe } from '../lib/session'
 import { TimeZoneSelect } from './TimeZoneSelect'
@@ -66,7 +67,16 @@ export function Welcome() {
     <AuthLayout
       title={has ? 'Create another workspace' : `Welcome, ${me.data.user.name.split(' ')[0]}`}
       sub="A workspace is one business: its people, its plan and its records."
-      footer={has ? <Link to="/">Back to my workspace</Link> : <Link to="/account">My account</Link>}
+      footer={
+        <>
+          {has ? <Link to="/">Back to my workspace</Link> : null}
+          {me.data.user.isPlatformAdmin ? <Link to="/admin">Admin console</Link> : null}
+          <Link to="/account">My account</Link>
+          <button type="button" className="link-button" onClick={() => void signOutAndLeave(() => qc.clear())}>
+            Sign out
+          </button>
+        </>
+      }
     >
       {pending.length ? (
         <Card title="Invitations waiting for you">

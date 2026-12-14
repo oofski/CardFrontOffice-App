@@ -32,3 +32,14 @@ export function secretFromUri(uri: string): string {
     return ''
   }
 }
+
+/**
+ * Sign out everywhere this tab knows about: end the session, forget every
+ * cached answer (so the next person on this browser sees nothing of ours), and
+ * land on the sign-in page with a full reload.
+ */
+export async function signOutAndLeave(clear?: () => void): Promise<void> {
+  await auth.signOut().catch(() => undefined)
+  clear?.()
+  window.location.assign('/sign-in')
+}

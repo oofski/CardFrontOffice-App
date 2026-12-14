@@ -143,17 +143,26 @@ pnpm grant-admin someone@example.test
 On Render, run `node apps/api/dist/cli.mjs grant-admin <email>` from the web
 service's shell.
 
-From the console:
+From the console (a white sidebar, in the website's green, like the app):
 
-- **Dashboard** (the console's home): monthly revenue from paying clients
-  (active or past due, at the price recorded on each client), projected
-  revenue including trials, client and people counts, follow-ups due, and a
-  "Needs a look" list (follow-ups due, payment problems, trials ending, at-risk
-  clients, clients quiet for 14 days, paying clients with no price recorded).
-  Dates are days in `PLATFORM_TIME_ZONE` (default `America/Chicago`).
-  Internal workspaces are left out of every figure.
+- **Dashboard** (the console's home): a CEO summary. Monthly recurring
+  revenue (paying clients: active or past due, at the price recorded on each
+  client) with annual run rate, average per client and change against 30 days
+  ago; a revenue chart by month or by day; projected revenue including
+  trials; payment problems; clients, people active today / 7 / 30 days,
+  clients by stage, new clients per month, revenue by plan, top clients,
+  recent activity, follow-ups due, a "Needs a look" list, and system health
+  (app version, database, background jobs, email, errors). Dates are days in
+  `PLATFORM_TIME_ZONE` (default `America/Chicago`). Internal workspaces are
+  left out of every figure and of the activity feed.
+- **Revenue history** comes from `platform_daily_stats`: one row per day,
+  written by the worker every hour and whenever the dashboard opens. Months
+  before the first recorded day have no bar.
 - **Clients**: every client with stage, plan, monthly price, people, last
   activity, who looks after them and the next follow-up.
+- **Add a client**: a workspace whose owner gets an invitation, or one **you**
+  own (a demo, or a place to use the app as a client would), which opens at
+  once. Tick *Internal* to keep a demo out of the figures.
 - **A client's page**: *Overview* holds the relationship (stage, owner,
   price, tags), follow-ups, contacts and a timeline of staff notes and account
   events. *Account* holds members, invitations, plan and add-ons, feature
@@ -161,8 +170,14 @@ From the console:
   orange banner with **End**, every step in the audit log) and admin notes.
 - **Follow-ups**: every follow-up across clients (Open, Mine, Done), or an
   internal to-do with no client.
-- **New workspace**, **Audit log**, **Release switches** and, while mail is
-  not set up, the **Outbox**.
+- **Errors**: every server error (HTTP 500 and up) with its route and a
+  cleaned message, no personal details; kept 30 days (`platform_errors`).
+- **Audit log**, **Release switches** and, while mail is not set up, the
+  **Outbox**.
+- The foot of the sidebar is the way out: **Open the app** (your workspaces,
+  or make a demo one), **My account** and **Sign out**. A platform admin's
+  home (`/`) is the console; a workspace's menu has **Admin console** to come
+  back.
 
 Clients never see any of the relationship records (`client_*` tables).
 

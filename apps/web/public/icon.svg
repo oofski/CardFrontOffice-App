@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
-  <rect x="150" y="104" width="212" height="296" rx="28" fill="#ffffff" opacity="0.28" transform="rotate(-10 256 252)"/>
-  <rect x="150" y="112" width="212" height="296" rx="28" fill="#ffffff"/>
-  <rect x="180" y="146" width="152" height="150" rx="14" fill="#c7cbff"/>
-  <rect x="180" y="322" width="110" height="18" rx="9" fill="#4f46e5"/>
-  <rect x="180" y="352" width="72" height="14" rx="7" fill="#a5b4fc"/>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <g transform="translate(108 64) scale(7.6)">
+    <rect x="1.5" y="1.5" width="36" height="47" rx="6.5" fill="#e3f6ec" stroke="#008a52" stroke-width="3"/>
+    <rect x="6" y="6" width="27" height="10" rx="2.5" fill="#008a52"/>
+    <text x="8.6" y="14.1" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="7.6" letter-spacing="0.2">CF</text>
+    <rect x="26.2" y="9.2" width="3.6" height="3.6" rx="0.6" fill="#16c77a"/>
+    <rect x="9" y="19.5" width="21" height="25" rx="2" fill="#008a52"/>
+    <path d="M12.6 41.5 L26.4 22.5" stroke="#8fd9b6" stroke-width="2.6" stroke-linecap="round" opacity="0.7"/>
+  </g>
 </svg>
