@@ -32,6 +32,7 @@
 .pp-lock-tick { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-2); cursor: pointer; }
 .pp-lock-tick input { margin-top: 3px; accent-color: var(--brand-500); }
 .pp-lock-initials .input { max-width: 160px; text-transform: uppercase; }
+.pp-lock-initials .input::placeholder { text-transform: none; }
 
 /* The time clock. */
 .pp-clock { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }

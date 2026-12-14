@@ -140,7 +140,7 @@ export function registerPayRoutes(r: OrgRouter): void {
       if (body.amountCents !== null && body.amountCents > 100_000_000) throw badRequest('That bonus looks like a typo. Check it before saving.')
       const [before] = await ctx.tx.select().from(peopleBonusMonths).where(and(eq(peopleBonusMonths.staffId, person.id), eq(peopleBonusMonths.month, body.month)))
       if (body.amountCents === null) {
-        if (!before) return { ok: true }
+        if (!before) throw notFound('A bonus for that month')
         await ctx.tx.delete(peopleBonusMonths).where(eq(peopleBonusMonths.id, before.id))
         await ctx.audit({ action: 'people.bonus.clear', entity: 'people_bonus_month', entityId: before.id, before: { month: before.month, amountCents: before.amountCents } })
         return { ok: true }

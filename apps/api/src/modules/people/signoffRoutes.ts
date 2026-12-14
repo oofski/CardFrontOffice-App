@@ -158,7 +158,8 @@ export function registerSignoffRoutes(r: OrgRouter): void {
       requireOwner(ctx)
       const body = parse(personBody, req.body)
       const before = await loadSettings(ctx)
-      if (body.staffId === before.signoffStaffId) return { ok: true }
+      // Every write here is audited, so a request that would change nothing is refused rather than quietly accepted.
+      if (body.staffId === before.signoffStaffId) throw conflict(body.staffId ? 'They already sign off payroll.' : 'Nobody is chosen already.')
       if (body.staffId) {
         const p = await staffById(ctx, body.staffId)
         if (!isCurrent(p)) throw badRequest('That person is not on the team any more.')

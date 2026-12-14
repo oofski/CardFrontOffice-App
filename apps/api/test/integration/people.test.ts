@@ -137,6 +137,10 @@ describe('the schedule', () => {
     const team = await manager.client.get(`${base}/schedule/team?from=${monday()}&to=${addDays(monday(), 6)}`)
     expect(team.body.alerts.map((a: { kind: string }) => a.kind)).toContain('clash')
     expect((await packer.client.post(`${base}/schedule/availability/clear`, { day })).body.cleared).toBe(true)
+    // Every write is audited, so one that would change nothing is refused, not quietly accepted.
+    expect((await packer.client.post(`${base}/schedule/availability/clear`, { day })).status).toBe(404)
+    const far = addDays(monday(), 140)
+    expect((await manager.client.post(`${base}/schedule/publish`, { from: far, to: addDays(far, 6) })).status).toBe(409)
   })
 
   it('saves a usual week and refuses one that names a day twice', async () => {
@@ -247,6 +251,7 @@ describe('pay', () => {
       expect.objectContaining({ month: '2026-06', amountCents: 50000 })
     ])
     expect((await O.client.put(`${base}/pay/bonus-month`, { staffId: packer.staffId, month: '2026-06', amountCents: null })).status).toBe(200)
+    expect((await O.client.put(`${base}/pay/bonus-month`, { staffId: packer.staffId, month: '2026-06', amountCents: null })).status).toBe(404)
   })
 })
 
@@ -259,6 +264,7 @@ describe('payroll sign-off', () => {
   it('sends a test lock that the chosen person signs with their initials', async () => {
     expect((await O.client.post(`${base}/signoff/test`)).body.message).toBe('Choose who signs off first.')
     expect((await O.client.put(`${base}/signoff/person`, { staffId: bookkeeper.staffId })).status).toBe(200)
+    expect((await O.client.put(`${base}/signoff/person`, { staffId: bookkeeper.staffId })).status).toBe(409)
     expect((await O.client.post(`${base}/signoff/test`)).status).toBe(200)
     expect((await O.client.post(`${base}/signoff/test`)).body.message).toBe('A test is already waiting for them to sign.')
     const me = await bookkeeper.client.get(`${base}/me`)

@@ -18,7 +18,7 @@ import {
 } from '@cfo/domain'
 import { peopleAvailability, peopleAvailabilityPatterns, peopleShifts, peopleStaff } from '@cfo/db'
 import type { OrgCtx, OrgRouter } from '../../platform/orgRoute'
-import { badRequest, notFound } from '../../platform/errors'
+import { badRequest, conflict, notFound } from '../../platform/errors'
 import { parse, uuidOrNil } from '../../platform/validate'
 import { ANY_PEOPLE, cleanNote, cleanTime, dayField, ensureMe, isCurrent, parseRange, staffById, staffView, today } from './common'
 
@@ -156,7 +156,7 @@ export function registerScheduleRoutes(r: OrgRouter): void {
       const body = parse(z.object({ day: dayField }), req.body)
       const me = await ensureMe(ctx)
       const [before] = await ctx.tx.select().from(peopleAvailability).where(and(eq(peopleAvailability.staffId, me.id), eq(peopleAvailability.day, body.day)))
-      if (!before) return { ok: true, cleared: false }
+      if (!before) throw notFound('An answer for that day')
       await ctx.tx.delete(peopleAvailability).where(eq(peopleAvailability.id, before.id))
       await ctx.audit({ action: 'people.availability.clear', entity: 'people_availability', entityId: before.id, before: answerOf(before) })
       return { ok: true, cleared: true }
@@ -300,7 +300,7 @@ export function registerScheduleRoutes(r: OrgRouter): void {
       const body = parse(rangeBody, req.body)
       if (body.from > body.to) throw badRequest('The range ends before it starts.')
       const due = (await shiftsBetween(ctx, body.from, body.to, false)).filter((s) => shiftView(s).needsPublishing)
-      if (due.length === 0) return { published: 0 }
+      if (due.length === 0) throw conflict('Nothing new to publish in those days.')
       const stamp = new Date(Math.max(Date.now(), ...due.map((s) => s.updatedAt.getTime())))
       await ctx.tx
         .update(peopleShifts)

@@ -48,12 +48,14 @@ export function Signoff() {
               value={chosen}
               disabled={busy}
               aria-label="Who signs off"
-              onChange={(e) =>
+              onChange={(e) => {
+                // Read the choice now: the mutation runs after React has put the select back.
+                const staffId = e.target.value || null
                 act.mutate({
-                  run: () => api.put(url('/signoff/person'), { staffId: e.target.value || null }),
-                  done: e.target.value ? 'Saved.' : 'Nobody is locked on payroll days now.'
+                  run: () => api.put(url('/signoff/person'), { staffId }),
+                  done: staffId ? 'Saved.' : 'Nobody is locked on payroll days now.'
                 })
-              }
+              }}
             >
               <option value="">Nobody</option>
               {v.candidates.map((c) => (
