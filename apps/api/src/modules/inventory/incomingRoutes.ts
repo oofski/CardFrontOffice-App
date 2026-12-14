@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
-import { businessDateOf } from '@cfo/domain'
+import { businessDateOf, invProrateCents, invUnitsPerStockUnit } from '@cfo/domain'
 import { inventoryIncoming, inventoryProducts, stockLocations } from '@cfo/db'
 import type { OrgCtx, OrgRouter } from '../../platform/orgRoute'
 import type { ModuleDeps } from '..'
@@ -27,6 +27,7 @@ const body = z.object({
   productId: z.string().min(1, 'Pick a product.'),
   locationId: z.string().min(1, 'Pick where it is going.'),
   quantity: z.number().int().min(1, 'Quantity must be at least 1.').max(1_000_000),
+  /** Per stock unit: a case for a case product, as a person types it. */
   unitCostCents: cents.nullable().optional(),
   reference: z.string().trim().max(120).nullable().optional(),
   expectedDate: day,
@@ -61,7 +62,7 @@ export async function listIncoming(ctx: OrgCtx, status: 'expected' | 'received' 
     locationId: i.locationId,
     quantity: i.quantity,
     unitCostCents: i.unitCostCents,
-    totalCostCents: i.unitCostCents === null ? null : i.unitCostCents * i.quantity,
+    totalCostCents: i.unitCostCents === null ? null : invProrateCents(i.unitCostCents, i.quantity, invUnitsPerStockUnit(rest)),
     reference: i.reference,
     expectedDate: i.expectedDate,
     status: i.status,
@@ -164,12 +165,15 @@ export function registerIncomingRoutes(r: OrgRouter, _deps: ModuleDeps): void {
       if (row.status !== 'expected') throw new StockError(row.status === 'received' ? 'That shipment has already been received.' : 'That shipment was cancelled.', 'not_expected')
       const b = parse(z.object({ quantity: z.number().int().min(1).max(1_000_000).optional() }), req.body ?? {})
       const qty = b.quantity ?? row.quantity
+      const [p] = await ctx.tx.select({ unitType: inventoryProducts.unitType, boxesPerCase: inventoryProducts.boxesPerCase }).from(inventoryProducts).where(eq(inventoryProducts.id, row.productId))
+      if (!p) throw notFound('That product')
       await stampActor(ctx.tx, ctx.user.name)
       const res = await receiveStock(ctx.tx, ctx.org.id, {
         productId: row.productId,
         locationId: row.locationId,
         quantity: qty,
-        unitCostCents: row.unitCostCents,
+        // The cost on a shipment is per case (per stock unit); the layer carries the exact total.
+        totalCostCents: row.unitCostCents === null ? null : invProrateCents(row.unitCostCents, qty, invUnitsPerStockUnit(p)),
         sourceKind: 'incoming',
         sourceId: row.id,
         sourceLabel: row.reference ? `Shipment ${row.reference}` : 'Logged shipment',
