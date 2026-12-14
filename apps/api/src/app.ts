@@ -75,7 +75,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerSystemRoutes(app, { db: deps.db, storage: deps.storage, version: deps.version, appEnv: config.APP_ENV })
   registerAuthRoutes(app, { auth: deps.auth, db: deps.db, baseURL: config.BETTER_AUTH_URL })
   registerWorkspaceRoutes(app, { db: deps.db, auth: deps.auth })
-  registerAdminRoutes(app, { db: deps.db, auth: deps.auth, mailer: deps.mailer, baseURL: config.BETTER_AUTH_URL, appEnv: config.APP_ENV })
+  registerAdminRoutes(app, { db: deps.db, auth: deps.auth, mailer: deps.mailer, baseURL: config.BETTER_AUTH_URL, appEnv: config.APP_ENV, platformTimeZone: config.PLATFORM_TIME_ZONE })
 
   // Every workspace route, platform and module alike, goes through the org router.
   const org = createOrgRouter(app, { db: deps.db, auth: deps.auth, production })

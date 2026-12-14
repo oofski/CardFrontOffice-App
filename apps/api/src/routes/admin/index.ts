@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { isValidTimeZone } from '@cfo/domain'
 import {
   auditLog,
+  clientProfiles,
+  clientTasks,
   entitlementOverrides,
   invitations,
   members,
@@ -38,6 +40,7 @@ import { parse, uuidOrNil } from '../../platform/validate'
 import { insertWorkspace } from '../workspaces'
 import { inviteUrl } from '../org/members'
 import { registerSupportStart } from './support'
+import { registerCrmRoutes } from './crm'
 
 /**
  * THE ADMIN CONSOLE API: where Card Front Office runs the business.
@@ -96,7 +99,7 @@ const flagBody = z.object({
   note: z.string().max(500).nullable().optional()
 })
 
-export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: Auth; mailer: Mailer; baseURL: string; appEnv: string }): void {
+export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: Auth; mailer: Mailer; baseURL: string; appEnv: string; platformTimeZone: string }): void {
   const { db } = deps
   const admin = (req: Parameters<typeof requirePlatformAdmin>[1]) => requirePlatformAdmin(deps, req)
 
@@ -133,18 +136,28 @@ export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: 
         currentPeriodEnd: subscriptions.currentPeriodEnd,
         members: sql<number>`(select count(*)::int from ${members} m where m.organization_id = ${organizations.id})`,
         pendingInvites: sql<number>`(select count(*)::int from ${invitations} i where i.organization_id = ${organizations.id} and i.status = 'pending' and i.expires_at > now())`,
-        activeOverrides: sql<number>`(select count(*)::int from ${entitlementOverrides} o where o.org_id = ${organizations.id} and o.revoked_at is null and (o.expires_at is null or o.expires_at > now()))`
+        activeOverrides: sql<number>`(select count(*)::int from ${entitlementOverrides} o where o.org_id = ${organizations.id} and o.revoked_at is null and (o.expires_at is null or o.expires_at > now()))`,
+        stage: clientProfiles.stage,
+        monthlyPriceCents: clientProfiles.monthlyPriceCents,
+        tags: clientProfiles.tags,
+        ownerName: sql<string | null>`(select u.name from ${users} u where u.id = ${clientProfiles.ownerUserId})`,
+        openTasks: sql<number>`(select count(*)::int from ${clientTasks} t where t.org_id = ${organizations.id} and t.done_at is null)`,
+        nextDue: sql<string | null>`(select min(t.due_date)::text from ${clientTasks} t where t.org_id = ${organizations.id} and t.done_at is null)`
       })
       .from(organizations)
       .leftJoin(subscriptions, eq(subscriptions.orgId, organizations.id))
+      .leftJoin(clientProfiles, eq(clientProfiles.orgId, organizations.id))
       .where(where)
       .orderBy(desc(organizations.createdAt))
       .limit(500)
     const weekAgo = Date.now() - 7 * 86400_000
     return rows.map((r) => ({
       ...r,
+      stage: r.stage ?? 'onboarding',
+      tags: r.tags ?? [],
       flags: {
-        noLoginIn7Days: !r.lastActiveAt || r.lastActiveAt.getTime() < weekAgo,
+        // From the last sign-in, or from creation if nobody has signed in yet.
+        noLoginIn7Days: (r.lastActiveAt ?? r.createdAt).getTime() < weekAgo,
         paymentFailing: r.status === 'past_due' || r.status === 'read_only' || r.status === 'locked'
       }
     }))
@@ -364,4 +377,5 @@ export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: 
   })
 
   registerSupportStart(app, deps)
+  registerCrmRoutes(app, deps)
 }

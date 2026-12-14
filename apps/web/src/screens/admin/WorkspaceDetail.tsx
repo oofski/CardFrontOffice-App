@@ -7,6 +7,7 @@ import { formatDate, formatInstant, relativeDays } from '../../lib/format'
 import { NotFound } from '../../shell/Root'
 import { useAdminOverview } from './AdminShell'
 import { planLabel } from './Workspaces'
+import { ClientOverview } from './ClientOverview'
 
 interface Override {
   id: string
@@ -40,6 +41,7 @@ export function AdminWorkspaceDetail() {
   const key = ['admin', 'workspace', orgId]
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Detail>(`/api/admin/workspaces/${orgId}`), retry: false })
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] })
+  const [tab, setTab] = useState<'overview' | 'account'>('overview')
 
   // Subscription form
   const [plan, setPlan] = useState('')
@@ -133,7 +135,16 @@ export function AdminWorkspaceDetail() {
           </>
         }
       />
-      <div className="detail-grid">
+      <div className="tabs" role="tablist" aria-label="Client page">
+        <button type="button" role="tab" className="tab" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>
+          Overview
+        </button>
+        <button type="button" role="tab" className="tab" aria-selected={tab === 'account'} onClick={() => setTab('account')}>
+          Account
+        </button>
+      </div>
+      {tab === 'overview' ? <ClientOverview orgId={orgId} /> : null}
+      <div className="detail-grid" hidden={tab !== 'account'}>
         <div className="stack">
           <Card
             title="Members"

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidTimeZone } from '@cfo/domain'
 
 /**
  * Everything the API reads from the environment, checked once at boot. A
@@ -30,6 +31,8 @@ const schema = z.object({
     .transform((v) => v === 'true'),
   /** Where the built web app lives, served by the API in staging and production. */
   WEB_DIST: z.string().optional(),
+  /** The admin console's "today" (follow-ups, the dashboard). Card Front Office's own time zone. */
+  PLATFORM_TIME_ZONE: z.string().refine(isValidTimeZone, 'must be an IANA time zone, e.g. America/Chicago').default('America/Chicago'),
   /** Render's deploy hook for production, pressed by the Release button (later phase). */
   RENDER_DEPLOY_HOOK_URL: z.string().optional()
 })

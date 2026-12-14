@@ -24,6 +24,8 @@ import { AdminWorkspaceDetail } from './screens/admin/WorkspaceDetail'
 import { AdminAudit } from './screens/admin/Audit'
 import { AdminFlags } from './screens/admin/Flags'
 import { AdminOutbox } from './screens/admin/Outbox'
+import { AdminDashboard } from './screens/admin/Dashboard'
+import { AdminFollowUps } from './screens/admin/FollowUps'
 
 /**
  * Every address in the app. Static paths (/sign-in, /admin ...) win over the
@@ -56,7 +58,9 @@ const welcome = createRoute({ getParentRoute: () => root, path: '/welcome', comp
 const account = createRoute({ getParentRoute: () => root, path: '/account', component: Account })
 
 const admin = createRoute({ getParentRoute: () => root, path: '/admin', component: AdminShell })
-const adminIndex = createRoute({ getParentRoute: () => admin, path: '/', component: AdminWorkspaces })
+const adminIndex = createRoute({ getParentRoute: () => admin, path: '/', component: AdminDashboard })
+const adminClients = createRoute({ getParentRoute: () => admin, path: '/clients', component: AdminWorkspaces })
+const adminFollowUps = createRoute({ getParentRoute: () => admin, path: '/follow-ups', component: AdminFollowUps })
 const adminNew = createRoute({ getParentRoute: () => admin, path: '/new', component: AdminNewWorkspace })
 const adminDetail = createRoute({ getParentRoute: () => admin, path: '/workspaces/$orgId', component: AdminWorkspaceDetail })
 const adminAudit = createRoute({ getParentRoute: () => admin, path: '/audit', component: AdminAudit, validateSearch: optional('orgId') })
@@ -84,7 +88,7 @@ const routeTree = root.addChildren([
   acceptInvite,
   welcome,
   account,
-  admin.addChildren([adminIndex, adminNew, adminDetail, adminAudit, adminFlags, adminOutbox]),
+  admin.addChildren([adminIndex, adminClients, adminFollowUps, adminNew, adminDetail, adminAudit, adminFlags, adminOutbox]),
   org.addChildren([orgHome, notes, upgrade, settings.addChildren([settingsProfile, settingsMembers, settingsRoles, settingsSupport]), moduleRoute])
 ])
 

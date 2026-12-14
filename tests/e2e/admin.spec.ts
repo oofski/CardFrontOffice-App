@@ -9,7 +9,8 @@ const seededSecret = (email: string): string =>
 /**
  * Phase 1, "done when" part two: open /admin, create a workspace for a
  * customer, open it via support access with a reason, see the banner, and
- * find the visit in the audit log.
+ * find the visit in the audit log. On the way, the console's client records:
+ * stage, price, a follow-up and a note, and where each shows up again.
  */
 test('admin creates a customer workspace and opens it through support access', async ({ browser }) => {
   const adminCtx = await browser.newContext()
@@ -25,7 +26,8 @@ test('admin creates a customer workspace and opens it through support access', a
   await admin.getByRole('button', { name: 'Verify' }).click()
   // A platform admin with no workspace of their own lands on /admin.
   await admin.waitForURL(/\/admin$/)
-  await expect(admin.getByRole('heading', { name: 'Workspaces' })).toBeVisible()
+  await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(admin.getByTestId('mrr')).toBeVisible()
 
   // Create a workspace for a customer.
   const slug = uniqueSlug('customer')
@@ -48,8 +50,37 @@ test('admin creates a customer workspace and opens it through support access', a
   await customer.waitForURL(new RegExp(`/${slug}$`))
   await customerCtx.close()
 
-  // Support access: a reason is required, then the orange banner.
+  // The client's page opens on Overview: record the relationship, a
+  // follow-up (dated in the past, so it is due whatever today is) and a note.
   await admin.getByRole('link', { name: 'Open workspace detail' }).click()
+  await expect(admin.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible()
+  await admin.getByLabel('Stage', { exact: true }).selectOption('active')
+  await admin.getByLabel('Monthly price', { exact: true }).fill('149')
+  await admin.getByRole('button', { name: 'Save relationship' }).click()
+  await expect(admin.getByText('Recorded price: $149.00 a month.')).toBeVisible()
+  await admin.getByLabel('New follow-up', { exact: true }).fill('Call about their first card show')
+  await admin.getByLabel('Due date', { exact: true }).fill('2026-01-05')
+  await admin.getByRole('button', { name: 'Add follow-up' }).click()
+  await expect(admin.getByTestId('client-followups')).toContainText('Call about their first card show')
+  await admin.getByLabel('Note', { exact: true }).fill('Kick-off call went well.')
+  await admin.getByRole('button', { name: 'Add to timeline' }).click()
+  await expect(admin.getByTestId('timeline')).toContainText('Kick-off call went well.')
+
+  // The follow-up is on the dashboard and the follow-ups list; the client
+  // list shows the stage and price.
+  await admin.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await expect(admin.getByTestId('needs-a-look')).toContainText('Call about their first card show')
+  await admin.getByRole('link', { name: 'Follow-ups', exact: true }).click()
+  await expect(admin.getByTestId('follow-ups')).toContainText('Example Wholesale Co')
+  await admin.getByRole('link', { name: 'Clients', exact: true }).click()
+  const row = admin.getByRole('row').filter({ hasText: 'Example Wholesale Co' })
+  await expect(row).toContainText('Active')
+  await expect(row).toContainText('$149.00')
+
+  // Support access lives on the Account tab: a reason is required, then the
+  // orange banner.
+  await row.getByRole('link', { name: 'Example Wholesale Co' }).click()
+  await admin.getByRole('tab', { name: 'Account' }).click()
   await admin.getByRole('button', { name: 'Open as Jamie' }).click()
   const start = admin.getByRole('button', { name: 'Start support access' })
   await expect(start).toBeDisabled()
@@ -69,6 +100,7 @@ test('admin creates a customer workspace and opens it through support access', a
   await banner.getByRole('button', { name: 'End' }).click()
   await admin.waitForURL(/\/admin$/)
   await expect(admin.getByTestId('support-banner')).toHaveCount(0)
+  await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   // The audit log shows the visit, under the customer AND the admin.
   await admin.getByRole('link', { name: 'Audit log' }).click()

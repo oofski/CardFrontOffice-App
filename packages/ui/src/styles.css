@@ -141,6 +141,8 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .stack.tight { gap: 6px; }
 .grow { flex: 1; min-width: 0; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+/* The hidden attribute wins over any display a class sets (a grid stays hidden). */
+[hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Buttons ---------- */
@@ -228,7 +230,8 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
 .tab { padding: 8px 12px; border-bottom: 2px solid transparent; color: var(--text-2); font-weight: 550; white-space: nowrap; }
 .tab:hover { color: var(--text); text-decoration: none; }
-.tab.active, .tab[data-status='active'] { color: var(--brand-600); border-bottom-color: var(--brand-500); }
+button.tab { background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; font-weight: 550; cursor: pointer; }
+.tab.active, .tab[data-status='active'], .tab[aria-selected='true'] { color: var(--brand-600); border-bottom-color: var(--brand-500); }
 
 /* ---------- Modal ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-start; justify-content: center; padding: 10vh 16px 16px; z-index: 50; }

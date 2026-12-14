@@ -62,8 +62,10 @@ export function AdminShell() {
         <Badge tone={overview.data.environment === 'production' ? 'danger' : 'warning'}>{overview.data.environment}</Badge>
         <nav className="admin-nav">
           <Link to="/admin" activeOptions={{ exact: true }}>
-            Workspaces
+            Dashboard
           </Link>
+          <Link to="/admin/clients">Clients</Link>
+          <Link to="/admin/follow-ups">Follow-ups</Link>
           <Link to="/admin/new">New workspace</Link>
           <Link to="/admin/audit">Audit log</Link>
           <Link to="/admin/flags">Release switches</Link>

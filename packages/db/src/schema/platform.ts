@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { newId } from '@cfo/domain'
 
 /**
@@ -295,6 +295,81 @@ export const auditLog = pgTable(
   (t) => [index('audit_log_org_created_idx').on(t.orgId, t.createdAt), index('audit_log_created_idx').on(t.createdAt)]
 )
 
+// ---------------------------------------------------------------- the console's CRM
+
+/**
+ * Card Front Office's own notes about each client: the relationship, who looks
+ * after it, what they pay, and how to reach them. PLATFORM data: only the admin
+ * console reads or writes it, and no route a client can call ever returns it.
+ */
+export const clientProfiles = pgTable('client_profiles', {
+  orgId: uuid('org_id')
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: 'cascade' }),
+  /** onboarding | active | at_risk | paused | churned (@cfo/domain CLIENT_STAGES). */
+  stage: text('stage').notNull().default('onboarding'),
+  /** The platform admin who looks after this client. */
+  ownerUserId: uuid('owner_user_id').references(() => users.id, { onDelete: 'set null' }),
+  /** What this client pays per month, in cents, as agreed. Recorded by hand until Stripe. */
+  monthlyPriceCents: bigint('monthly_price_cents', { mode: 'number' }),
+  tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+  updatedAt: updatedAt()
+})
+
+export const clientContacts = pgTable(
+  'client_contacts',
+  {
+    id: id(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    title: text('title'),
+    email: text('email'),
+    phone: text('phone'),
+    isPrimary: boolean('is_primary').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt()
+  },
+  (t) => [index('client_contacts_org_idx').on(t.orgId)]
+)
+
+/** The client's timeline: notes, calls, emails and meetings, written by staff. */
+export const clientActivities = pgTable(
+  'client_activities',
+  {
+    id: id(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    /** note | call | email | meeting */
+    kind: text('kind').notNull().default('note'),
+    body: text('body').notNull(),
+    createdAt: createdAt()
+  },
+  (t) => [index('client_activities_org_created_idx').on(t.orgId, t.createdAt)]
+)
+
+/** Follow-ups: things staff mean to do, usually about one client. */
+export const clientTasks = pgTable(
+  'client_tasks',
+  {
+    id: id(),
+    /** Null for a follow-up that is not about one client. */
+    orgId: uuid('org_id').references(() => organizations.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    /** A calendar day in the platform's time zone (PLATFORM_TIME_ZONE), not an instant. */
+    dueDate: date('due_date', { mode: 'string' }),
+    assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+    doneBy: uuid('done_by').references(() => users.id, { onDelete: 'set null' }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt()
+  },
+  (t) => [index('client_tasks_org_idx').on(t.orgId), index('client_tasks_open_due_idx').on(t.doneAt, t.dueDate)]
+)
+
 /** Tables that are allowed to live outside row-level security. Everything else must be a business table. */
 export const PLATFORM_TABLES = [
   'users',
@@ -309,5 +384,9 @@ export const PLATFORM_TABLES = [
   'entitlement_overrides',
   'release_flags',
   'support_sessions',
-  'audit_log'
+  'audit_log',
+  'client_profiles',
+  'client_contacts',
+  'client_activities',
+  'client_tasks'
 ] as const

@@ -143,11 +143,28 @@ pnpm grant-admin someone@example.test
 On Render, run `node apps/api/dist/cli.mjs grant-admin <email>` from the web
 service's shell.
 
-From the console: list workspaces, create one for a customer (the owner
-invitation link is shown to copy), open one to see members, plan, add-ons and
-overrides, switch features on or off with a reason, open a workspace as one of
-its members with support access (reason required, one hour at most, orange
-banner with **End**, every step in the audit log), and read the audit log.
+From the console:
+
+- **Dashboard** (the console's home): monthly revenue from paying clients
+  (active or past due, at the price recorded on each client), projected
+  revenue including trials, client and people counts, follow-ups due, and a
+  "Needs a look" list (follow-ups due, payment problems, trials ending, at-risk
+  clients, clients quiet for 14 days, paying clients with no price recorded).
+  Dates are days in `PLATFORM_TIME_ZONE` (default `America/Chicago`).
+  Internal workspaces are left out of every figure.
+- **Clients**: every client with stage, plan, monthly price, people, last
+  activity, who looks after them and the next follow-up.
+- **A client's page**: *Overview* holds the relationship (stage, owner,
+  price, tags), follow-ups, contacts and a timeline of staff notes and account
+  events. *Account* holds members, invitations, plan and add-ons, feature
+  overrides with a reason, support access (reason required, one hour at most,
+  orange banner with **End**, every step in the audit log) and admin notes.
+- **Follow-ups**: every follow-up across clients (Open, Mine, Done), or an
+  internal to-do with no client.
+- **New workspace**, **Audit log**, **Release switches** and, while mail is
+  not set up, the **Outbox**.
+
+Clients never see any of the relationship records (`client_*` tables).
 
 ## Deploying
 
@@ -173,8 +190,13 @@ repository and its branch, and apply. Nothing needs typing in: secrets are
 generated, and the app uses the address Render gives the web service until
 `BETTER_AUTH_URL` is set to a custom domain.
 
-After the first staging deploy, sign up at that address, then make yourself
-the first admin from the web service's **Shell**:
-`node apps/api/dist/cli.mjs grant-admin <your email>`.
+After the first staging deploy, make yourself the first admin:
+
+1. Open the address, choose **Create an account** and sign up. Skip creating
+   a workspace.
+2. In Render, open the web service, then **Shell**, and run
+   `node apps/api/dist/cli.mjs grant-admin <your email>`. This signs you out.
+3. Sign in again and go to `/admin`. It asks you to turn on two-step
+   verification with an authenticator app first. Keep the backup codes.
 
 `GET /health` answers `{"ok":true}` once the database is reachable.

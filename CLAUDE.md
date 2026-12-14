@@ -28,8 +28,13 @@ answer stays no.
    proves the rule fires.
 4. **Platform tables live outside RLS**: users, sessions, accounts,
    verifications, two-factor, orgs, memberships, invitations, roles, plans,
-   overrides, release flags, support sessions, audit log. Only platform code
-   (`apps/api/src/routes/*.ts`, `routes/admin`, `platform/`) touches them.
+   overrides, release flags, support sessions, audit log, and the console's
+   client records (`client_profiles`, `client_contacts`, `client_activities`,
+   `client_tasks`). Only platform code (`apps/api/src/routes/*.ts`,
+   `routes/admin`, `platform/`) touches them. The client records are staff
+   notes ABOUT a client and are never shown to that client; console writes
+   are audited as `admin.*` with the client's `org_id`, so **any audit view a
+   client can open must leave out `admin.*` actions**.
 5. **Files go to object storage under `org/{orgId}/...`** through
    `apps/api/src/storage.ts` (`orgKey`). They are served only by short-lived
    signed URLs, issued after the membership check. Cloudflare R2 in

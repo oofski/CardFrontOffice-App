@@ -38,3 +38,12 @@ export function browserTimeZone(): string {
     return 'America/Chicago'
   }
 }
+
+/**
+ * A calendar day ("2026-12-14"), not an instant: read at UTC noon and shown in
+ * UTC, so it is the same day for everyone, whatever their own time zone.
+ */
+export function formatDay(day: string | null | undefined): string {
+  if (!day) return '—'
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${day}T12:00:00Z`))
+}
