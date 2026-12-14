@@ -325,28 +325,6 @@ export const salesShipmentLines = pgTable(
   ]
 )
 
-/** A file kept with an order: a shipping label, mostly. The bytes are in object storage. */
-export const salesDocuments = pgTable(
-  'sales_documents',
-  {
-    id: idColumn(),
-    orgId: orgIdColumn(),
-    orderId: uuid('order_id')
-      .notNull()
-      .references(() => salesOrders.id, { onDelete: 'cascade' }),
-    shipmentId: uuid('shipment_id').references(() => salesShipments.id, { onDelete: 'set null' }),
-    kind: text('kind').notNull().default('label'),
-    name: text('name').notNull(),
-    contentType: text('content_type').notNull(),
-    bytes: integer('bytes').notNull().default(0),
-    storageKey: text('storage_key').notNull(),
-    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
-    uploadedByName: text('uploaded_by_name'),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-  },
-  (t) => [index('sales_documents_org_id_idx').on(t.orgId), index('sales_documents_org_order_idx').on(t.orgId, t.orderId), orgIsolation('sales_documents')]
-)
-
 /**
  * A return or refund. The sale itself is corrected (five cases becomes four)
  * through the same stock walk an edit uses, so cost_cents is exactly what the
@@ -488,7 +466,6 @@ export const SALES_TABLES = [
   'sales_order_events',
   'sales_shipments',
   'sales_shipment_lines',
-  'sales_documents',
   'sales_returns',
   'sales_purchase_links',
   'sales_settings',

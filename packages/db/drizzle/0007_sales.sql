@@ -39,22 +39,6 @@ CREATE TABLE "consignment_orders" (
 );
 --> statement-breakpoint
 ALTER TABLE "consignment_orders" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-CREATE TABLE "sales_documents" (
-	"id" uuid PRIMARY KEY NOT NULL,
-	"org_id" uuid NOT NULL,
-	"order_id" uuid NOT NULL,
-	"shipment_id" uuid,
-	"kind" text DEFAULT 'label' NOT NULL,
-	"name" text NOT NULL,
-	"content_type" text NOT NULL,
-	"bytes" integer DEFAULT 0 NOT NULL,
-	"storage_key" text NOT NULL,
-	"uploaded_by" uuid,
-	"uploaded_by_name" text,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
-);
---> statement-breakpoint
-ALTER TABLE "sales_documents" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "sales_line_allocations" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -287,10 +271,6 @@ ALTER TABLE "consignment_items" ADD CONSTRAINT "consignment_items_location_id_st
 ALTER TABLE "consignment_orders" ADD CONSTRAINT "consignment_orders_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "consignment_orders" ADD CONSTRAINT "consignment_orders_consignee_id_contacts_id_fk" FOREIGN KEY ("consignee_id") REFERENCES "public"."contacts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "consignment_orders" ADD CONSTRAINT "consignment_orders_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sales_documents" ADD CONSTRAINT "sales_documents_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sales_documents" ADD CONSTRAINT "sales_documents_order_id_sales_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."sales_orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sales_documents" ADD CONSTRAINT "sales_documents_shipment_id_sales_shipments_id_fk" FOREIGN KEY ("shipment_id") REFERENCES "public"."sales_shipments"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sales_documents" ADD CONSTRAINT "sales_documents_uploaded_by_users_id_fk" FOREIGN KEY ("uploaded_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sales_line_allocations" ADD CONSTRAINT "sales_line_allocations_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sales_line_allocations" ADD CONSTRAINT "sales_line_allocations_order_id_sales_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."sales_orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sales_line_allocations" ADD CONSTRAINT "sales_line_allocations_line_id_sales_order_lines_id_fk" FOREIGN KEY ("line_id") REFERENCES "public"."sales_order_lines"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -338,8 +318,6 @@ CREATE INDEX "consignment_items_org_order_idx" ON "consignment_items" USING btre
 CREATE INDEX "consignment_items_org_product_idx" ON "consignment_items" USING btree ("org_id","product_id");--> statement-breakpoint
 CREATE INDEX "consignment_orders_org_id_idx" ON "consignment_orders" USING btree ("org_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "consignment_orders_org_number_uq" ON "consignment_orders" USING btree ("org_id","number");--> statement-breakpoint
-CREATE INDEX "sales_documents_org_id_idx" ON "sales_documents" USING btree ("org_id");--> statement-breakpoint
-CREATE INDEX "sales_documents_org_order_idx" ON "sales_documents" USING btree ("org_id","order_id");--> statement-breakpoint
 CREATE INDEX "sales_line_allocations_org_id_idx" ON "sales_line_allocations" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "sales_line_allocations_org_line_idx" ON "sales_line_allocations" USING btree ("org_id","line_id");--> statement-breakpoint
 CREATE INDEX "sales_order_events_org_id_idx" ON "sales_order_events" USING btree ("org_id");--> statement-breakpoint
@@ -370,7 +348,6 @@ CREATE INDEX "sales_stock_moves_org_order_idx" ON "sales_stock_moves" USING btre
 CREATE INDEX "sales_stock_moves_org_product_idx" ON "sales_stock_moves" USING btree ("org_id","product_id","location_id");--> statement-breakpoint
 CREATE POLICY "consignment_items_org_isolation" ON "consignment_items" AS PERMISSIVE FOR ALL TO public USING (org_id = nullif(current_setting('app.org_id', true), '')::uuid) WITH CHECK (org_id = nullif(current_setting('app.org_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "consignment_orders_org_isolation" ON "consignment_orders" AS PERMISSIVE FOR ALL TO public USING (org_id = nullif(current_setting('app.org_id', true), '')::uuid) WITH CHECK (org_id = nullif(current_setting('app.org_id', true), '')::uuid);--> statement-breakpoint
-CREATE POLICY "sales_documents_org_isolation" ON "sales_documents" AS PERMISSIVE FOR ALL TO public USING (org_id = nullif(current_setting('app.org_id', true), '')::uuid) WITH CHECK (org_id = nullif(current_setting('app.org_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "sales_line_allocations_org_isolation" ON "sales_line_allocations" AS PERMISSIVE FOR ALL TO public USING (org_id = nullif(current_setting('app.org_id', true), '')::uuid) WITH CHECK (org_id = nullif(current_setting('app.org_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "sales_order_events_org_isolation" ON "sales_order_events" AS PERMISSIVE FOR ALL TO public USING (org_id = nullif(current_setting('app.org_id', true), '')::uuid) WITH CHECK (org_id = nullif(current_setting('app.org_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "sales_order_lines_org_isolation" ON "sales_order_lines" AS PERMISSIVE FOR ALL TO public USING (org_id = nullif(current_setting('app.org_id', true), '')::uuid) WITH CHECK (org_id = nullif(current_setting('app.org_id', true), '')::uuid);--> statement-breakpoint
