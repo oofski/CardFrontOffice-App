@@ -15,7 +15,7 @@ export interface AdminOverview {
   limits: Array<{ key: string; label: string; toConfirm?: boolean }>
   releaseModes: string[]
   statuses: string[]
-  mail: 'dev' | 'postmark'
+  mail: 'dev' | 'postmark' | 'resend'
 }
 
 export function useAdminOverview() {

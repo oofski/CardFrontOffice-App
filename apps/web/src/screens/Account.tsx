@@ -85,7 +85,7 @@ export function Account() {
         <Card title={<div className="row"><h2>Two-step verification</h2>{user.twoFactorEnabled ? <Badge tone="success">On</Badge> : <Badge tone="warning">Off</Badge>}</div>}>
           {user.twoFactorEnabled ? (
             <form className="stack" onSubmit={disable} style={{ maxWidth: 420 }}>
-              <p className="muted">You enter a code from your authenticator app after your password. Workspace owners and platform admins must keep this on.</p>
+              <p className="muted">You enter a six-digit code after your password, by email or from your authenticator app. Workspace owners and platform admins must keep this on.</p>
               {tfMsg ? <Notice tone="error">{tfMsg}</Notice> : null}
               <Field label="Password, to turn it off" htmlFor="tf-off">
                 <Input id="tf-off" type="password" required value={disablePw} onChange={(e) => setDisablePw(e.target.value)} disabled={inSupport} />
@@ -99,7 +99,7 @@ export function Account() {
           ) : inSupport ? (
             <p className="muted">Off.</p>
           ) : (
-            <TwoFactorSetup intro="Adds a six-digit code from your phone after your password. Required for workspace owners and platform admins." />
+            <TwoFactorSetup intro="Adds a six-digit code after your password, by email or from an authenticator app. Required for workspace owners and platform admins." />
           )}
         </Card>
         <Card title="Password">

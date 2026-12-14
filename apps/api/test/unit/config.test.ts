@@ -19,4 +19,12 @@ describe('loadConfig: the public address', () => {
   it('still refuses to start in production without a real secret', () => {
     expect(() => loadConfig({ NODE_ENV: 'production', STORAGE_ADAPTER: 'memory', RENDER_EXTERNAL_URL: 'https://cfo-staging-web.onrender.com' })).toThrow(/BETTER_AUTH_SECRET/)
   })
+
+  it('refuses production with no real email, because the dev mailer writes sign-in codes to the log', () => {
+    const prod = { NODE_ENV: 'production', APP_ENV: 'production', STORAGE_ADAPTER: 'memory', BETTER_AUTH_SECRET: 'x'.repeat(40) }
+    expect(() => loadConfig(prod)).toThrow(/Production needs real email/)
+    expect(() => loadConfig({ ...prod, RESEND_API_KEY: 're_test' })).not.toThrow()
+    // Staging may keep mail in the log.
+    expect(() => loadConfig({ ...prod, APP_ENV: 'staging' })).not.toThrow()
+  })
 })

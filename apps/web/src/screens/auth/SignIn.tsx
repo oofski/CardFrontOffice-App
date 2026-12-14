@@ -30,7 +30,9 @@ export function SignIn() {
       }
       const r = await auth.signIn({ email: email.trim(), password })
       if (r?.twoFactorRedirect) {
-        await navigate({ to: '/two-factor', search: { next } })
+        // No authenticator app on the account: the code comes by email.
+        const emailOnly = !r.twoFactorMethods?.includes('totp')
+        await navigate({ to: '/two-factor', search: { next, ...(emailOnly ? { method: 'email' } : {}) } })
         return
       }
       await qc.invalidateQueries()

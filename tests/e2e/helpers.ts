@@ -18,11 +18,15 @@ export function uniqueSlug(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}${n}`
 }
 
-/** A code for a SEEDED account, from the secrets the e2e server wrote. */
-export function seededCode(email: string): string {
+/** The authenticator secret of a SEEDED account, from the file the e2e server wrote. */
+export function seededSecret(email: string): string {
   const file = path.resolve(import.meta.dirname, '../../.e2e/otp.json')
-  const secrets = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>
-  return codeFor(secrets[email]!)
+  return (JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>)[email]!
+}
+
+/** A code for a SEEDED account. */
+export function seededCode(email: string): string {
+  return codeFor(seededSecret(email))
 }
 
 export function codeFor(base32: string): string {

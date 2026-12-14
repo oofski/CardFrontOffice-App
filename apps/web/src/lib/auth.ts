@@ -6,10 +6,15 @@ import { api } from './api'
  */
 export const auth = {
   signUp: (b: { name: string; email: string; password: string }) => api.post<{ user: { id: string } }>('/api/auth/sign-up/email', b),
-  /** Resolves to { twoFactorRedirect: true } when a second step is needed. */
-  signIn: (b: { email: string; password: string }) => api.post<{ twoFactorRedirect?: boolean }>('/api/auth/sign-in/email', { ...b, rememberMe: true }),
+  /** Resolves to { twoFactorRedirect: true, twoFactorMethods } when a second step is needed. */
+  signIn: (b: { email: string; password: string }) =>
+    api.post<{ twoFactorRedirect?: boolean; twoFactorMethods?: Array<'totp' | 'otp'> }>('/api/auth/sign-in/email', { ...b, rememberMe: true }),
   magicLink: (email: string, callbackURL = '/') => api.post('/api/auth/sign-in/magic-link', { email, callbackURL, errorCallbackURL: '/sign-in?link=expired' }),
   verifyTotp: (code: string) => api.post('/api/auth/two-factor/verify-totp', { code, trustDevice: false }),
+  /** Email a six-digit code to the account's address: to sign in, or to turn two-step on. */
+  sendEmailCode: () => api.post('/api/auth/two-factor/send-otp', {}),
+  /** Check an emailed code. When signed in without two-step, a right code turns it on. */
+  verifyEmailCode: (code: string) => api.post('/api/auth/two-factor/verify-otp', { code, trustDevice: false }),
   verifyBackupCode: (code: string) => api.post('/api/auth/two-factor/verify-backup-code', { code }),
   enableTwoFactor: (password: string) => api.post<{ totpURI: string; backupCodes: string[] }>('/api/auth/two-factor/enable', { password }),
   disableTwoFactor: (password: string) => api.post('/api/auth/two-factor/disable', { password }),

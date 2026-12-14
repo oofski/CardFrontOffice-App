@@ -15,9 +15,13 @@ const schema = z.object({
   /** The public origin people use: http://localhost:5173 in dev, https://app.cardfrontoffice.com in prod. */
   BETTER_AUTH_URL: z.string().url().default('http://localhost:5173'),
   BETTER_AUTH_SECRET: z.string().min(32).default('dev-only-secret-change-me-dev-only-secret'),
-  MAIL_ADAPTER: z.enum(['dev', 'postmark']).default('dev'),
+  /** dev prints mail to the log; resend and postmark send it. A RESEND_API_KEY on its own switches dev to resend. */
+  MAIL_ADAPTER: z.enum(['dev', 'postmark', 'resend']).default('dev'),
   MAIL_FROM: z.string().default('Card Front Office <no-reply@cardfrontoffice.test>'),
   POSTMARK_SERVER_TOKEN: z.string().optional(),
+  /** Resend (resend.com). With no domain verified, Resend only delivers to the address that owns the Resend account. */
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().default('Card Front Office <onboarding@resend.dev>'),
   /** "s3" for R2 or the local S3 server; "memory" keeps files in the process (tests, or dev without one). */
   STORAGE_ADAPTER: z.enum(['s3', 'memory']).default('s3'),
   S3_ENDPOINT: z.string().optional(),
@@ -51,6 +55,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const c = parsed.data
   if (c.NODE_ENV === 'production') {
     if (c.BETTER_AUTH_SECRET.startsWith('dev-only')) throw new Error('BETTER_AUTH_SECRET must be set in production.')
+    if (c.APP_ENV === 'production' && c.MAIL_ADAPTER === 'dev' && !c.RESEND_API_KEY) {
+      // The dev mailer writes every message, sign-in codes included, to the log.
+      throw new Error('Production needs real email: set RESEND_API_KEY, or MAIL_ADAPTER=postmark with POSTMARK_SERVER_TOKEN.')
+    }
     if (c.STORAGE_ADAPTER === 's3' && (!c.S3_ACCESS_KEY_ID || !c.S3_SECRET_ACCESS_KEY || !c.S3_ENDPOINT)) {
       throw new Error('S3_ENDPOINT, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set (Cloudflare R2), or STORAGE_ADAPTER=memory.')
     }

@@ -50,7 +50,7 @@ const root = createRootRoute({ component: Root, notFoundComponent: () => <NotFou
 const index = createRoute({ getParentRoute: () => root, path: '/', component: HomeRedirect })
 const signIn = createRoute({ getParentRoute: () => root, path: '/sign-in', component: SignIn, validateSearch: optional('next', 'email', 'link') })
 const signUp = createRoute({ getParentRoute: () => root, path: '/sign-up', component: SignUp, validateSearch: optional('next') })
-const twoFactor = createRoute({ getParentRoute: () => root, path: '/two-factor', component: TwoFactorVerify, validateSearch: optional('next') })
+const twoFactor = createRoute({ getParentRoute: () => root, path: '/two-factor', component: TwoFactorVerify, validateSearch: optional('next', 'method') })
 const forgot = createRoute({ getParentRoute: () => root, path: '/forgot-password', component: ForgotPassword })
 const reset = createRoute({ getParentRoute: () => root, path: '/reset-password', component: ResetPassword, validateSearch: optional('token', 'error') })
 const acceptInvite = createRoute({ getParentRoute: () => root, path: '/accept-invite/$id', component: AcceptInvite })

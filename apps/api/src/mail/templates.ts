@@ -34,7 +34,7 @@ export function magicLinkRefusedEmail(p: { to: string }): MailMessage {
     to: p.to,
     tag: 'magic-link',
     subject: 'Sign in to Card Front Office with your password',
-    text: 'Someone asked for a sign-in link for this address. Your account uses two-step verification, so sign-in links are switched off for it: sign in with your password and the code from your authenticator app instead.\n\nIf you did not ask for this, you can ignore it.'
+    text: 'Someone asked for a sign-in link for this address. Your account uses two-step verification, so sign-in links are switched off for it: sign in with your password and your two-step code instead.\n\nIf you did not ask for this, you can ignore it.'
   }
 }
 
@@ -44,5 +44,14 @@ export function resetPasswordEmail(p: { to: string; url: string }): MailMessage 
     tag: 'reset-password',
     subject: 'Reset your Card Front Office password',
     text: `Choose a new password here:\n${p.url}\n\nThe link works for one hour. If you did not ask for it, you can ignore this email.`
+  }
+}
+
+export function twoFactorCodeEmail(p: { to: string; code: string; minutes: number }): MailMessage {
+  return {
+    to: p.to,
+    tag: 'two-step-code',
+    subject: `Your Card Front Office code: ${p.code}`,
+    text: `Your two-step code is:\n\n${p.code}\n\nIt works once, for the next ${p.minutes} minutes.\n\nIf you did not just try to sign in, someone may know your password: change it.`
   }
 }

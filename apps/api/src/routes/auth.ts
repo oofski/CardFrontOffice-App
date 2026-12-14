@@ -31,6 +31,8 @@ export const AUTH_PATHS: ReadonlyArray<string | RegExp> = [
   '/two-factor/verify-totp',
   '/two-factor/verify-backup-code',
   '/two-factor/generate-backup-codes',
+  '/two-factor/send-otp',
+  '/two-factor/verify-otp',
   '/ok',
   '/error'
 ]

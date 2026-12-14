@@ -197,7 +197,16 @@ After the first staging deploy, make yourself the first admin:
 2. In Render, open the web service, then **Shell**, and run
    `node apps/api/dist/cli.mjs grant-admin <your email>`. This signs you out.
 3. Sign in again and go to `/admin`. It asks you to turn on two-step
-   verification with an authenticator app first. Keep the backup codes.
+   verification first: **Email me a code**, or an authenticator app.
+
+Email on staging: with no key set, every email (sign-in codes included) is
+written to the web service's **Logs** in Render instead of being sent. To send
+real email, create a free account at resend.com **with the address you sign in
+with**, make an API key, and add it in Render → the web service →
+**Environment** as `RESEND_API_KEY`. Until a domain is verified in Resend,
+mail comes from onboarding@resend.dev and Resend only delivers it to the
+address that owns the Resend account. Production refuses to start without
+real email.
 
 Locked out of two-step (old code in the app, lost phone)? From the same Shell:
 `node apps/api/dist/cli.mjs reset-two-factor <email>`. The person signs in

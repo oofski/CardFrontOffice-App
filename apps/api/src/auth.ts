@@ -5,7 +5,10 @@ import { eq } from 'drizzle-orm'
 import { newId } from '@cfo/domain'
 import { accounts, invitations, members, organizations, sessions, twoFactors, users, verifications, type Db } from '@cfo/db/platform'
 import type { Mailer } from './mail'
-import { magicLinkEmail, magicLinkRefusedEmail, resetPasswordEmail } from './mail/templates'
+import { magicLinkEmail, magicLinkRefusedEmail, resetPasswordEmail, twoFactorCodeEmail } from './mail/templates'
+
+/** How long an emailed two-step code works. Email can take a minute to arrive. */
+const EMAIL_CODE_MINUTES = 10
 
 /**
  * SIGN-IN, SESSIONS, TWO-STEP AND SUPPORT ACCESS: Better Auth.
@@ -17,7 +20,7 @@ import { magicLinkEmail, magicLinkRefusedEmail, resetPasswordEmail } from './mai
  *                 the audit log apply to every one. Better Auth's own
  *                 organization endpoints are not reachable over HTTP (see
  *                 AUTH_PATHS in routes/auth.ts).
- *   twoFactor     TOTP with backup codes. Required for platform admins and
+ *   twoFactor     TOTP with backup codes, or a code emailed each time. Required for platform admins and
  *                 workspace owners, optional for everyone else.
  *   admin         platform admins (user.role = 'admin') and impersonation,
  *                 which is what support access is built on. Only reachable
@@ -81,7 +84,19 @@ export function createAuth(deps: { db: Db; mailer: Mailer; baseURL: string; secr
         // verified address before accepting, which phase 1 cannot provide.
         requireEmailVerificationOnInvitation: false
       }),
-      twoFactor({ issuer: 'Card Front Office' }),
+      twoFactor({
+        issuer: 'Card Front Office',
+        // Two ways to get the second-step code: an authenticator app (TOTP),
+        // or a six-digit code emailed to the account's address. Codes are
+        // stored hashed, work once, and allow 5 tries.
+        otpOptions: {
+          period: EMAIL_CODE_MINUTES,
+          storeOTP: 'hashed',
+          sendOTP: async ({ user, otp }) => {
+            await mailer.send(twoFactorCodeEmail({ to: user.email, code: otp, minutes: EMAIL_CODE_MINUTES }))
+          }
+        }
+      }),
       admin({ adminRoles: ['admin'], defaultRole: 'user', impersonationSessionDuration: 60 * 60 }),
       magicLink({
         expiresIn: 60 * 5,
