@@ -72,6 +72,13 @@ services:
         value: dev
       - key: STORAGE_ADAPTER
         value: memory
+      # eBay's application keys (the Production keyset) for Pricing's eBay
+      # lookups, platform-wide. Entered at apply time; left empty, the Pricing
+      # screens say lookups are not connected yet and everything else works.
+      - key: EBAY_CLIENT_ID
+        sync: false
+      - key: EBAY_CLIENT_SECRET
+        sync: false
   - type: worker
     name: cfo-staging-worker
     runtime: node

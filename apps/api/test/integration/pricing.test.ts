@@ -34,7 +34,7 @@ function listing(id: string, title: string, price: string, ship = '0.00') {
 /** A stand-in for eBay and the stores: answers from the fixtures below and records what was asked. */
 function standIn(opts: { searches?: (q: string) => Response; pages?: Record<string, Response | (() => Response)> } = {}) {
   const asked: string[] = []
-  const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fake = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input)
     asked.push(url)
     if (url.endsWith('/identity/v1/oauth2/token')) {
