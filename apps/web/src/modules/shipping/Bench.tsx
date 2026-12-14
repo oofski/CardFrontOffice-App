@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Field, Input, Notice, Textarea } from '@cfo/ui'
+import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Input, Notice, Textarea } from '@cfo/ui'
 import { SHIP_CLAIM_BEAT_MS, type ShipStationRole } from '@cfo/domain'
 import { api, isApiError } from '../../lib/api'
 import { usePermission } from '../../lib/session'
 import { SubLink } from '../kit'
-import { ErrorLine, Progress, plural, useSlipOpener } from './common'
+import { ErrorLine, F, breakName, plural, useSlipOpener } from './common'
 import { stationId, useShip, useShipWrite, type BenchBoard } from './data'
 import { PackPhotos } from './Photos'
 
@@ -229,9 +229,9 @@ export function Bench() {
               {photoRefused ? (
                 <div className="ship-sendback">
                   <Notice tone="warning">{(packed.error as Error).message}</Notice>
-                  <Field label="Packing it without photos? Say why.">
+                  <F label="Packing it without photos? Say why.">
                     <Textarea rows={2} value={override ?? ''} onChange={(e) => setOverride(e.target.value)} maxLength={300} />
-                  </Field>
+                  </F>
                   <Button size="sm" disabled={!override?.trim()} loading={packed.isPending} onClick={() => packed.mutate({ id: current.shipmentId, photoOverride: override ?? '' })}>
                     Pack without photos
                   </Button>
@@ -239,7 +239,7 @@ export function Bench() {
               ) : null}
               {current.order.breaks.map((b) => (
                 <div key={b.breakId ?? `loose-${b.looseKind}`} className="ship-order-break">
-                  <strong>{b.breakLabel ?? (b.looseKind === 'giveaway' ? 'Giveaways' : 'Outside a break')}</strong>
+                  <strong>{b.breakLabel ? breakName(b.breakLabel) : b.looseKind === 'giveaway' ? 'Giveaways' : 'Outside a break'}</strong>
                   <ul className="ship-ticks">
                     {b.teams.map((t) => (
                       <li key={t.slotId}>
@@ -322,7 +322,6 @@ export function Bench() {
           <Others board={board} />
         </Card>
       )}
-      <Progress done={p.packed} total={p.total} label="Packages packed" />
     </div>
   )
 }

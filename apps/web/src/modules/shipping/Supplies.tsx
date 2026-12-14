@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Field, Input, Modal, Notice, Select, Textarea } from '@cfo/ui'
+import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Input, Modal, Notice, Select, Textarea } from '@cfo/ui'
 import { SHIP_SUPPLY_ORDER_LABELS, SHIP_SUPPLY_ROLE_LABELS, SHIP_SUPPLY_ROLES, parseMoneyToCents, type ShipSupplyOrderStatus } from '@cfo/domain'
 import { api } from '../../lib/api'
 import { formatInstant } from '../../lib/format'
 import { usePermission, useWorkspace } from '../../lib/session'
-import { ErrorLine, Tile, money, plural } from './common'
+import { ErrorLine, F, Tile, money, plural } from './common'
 import { useShip, useShipWrite, type Supply, type SuppliesResponse, type SupplyPlanResponse } from './data'
 
 /**
@@ -314,20 +314,20 @@ function EditSupply({ supply, onClose, onRemove }: { supply: Supply | null; onCl
       }
     >
       <div className="stack">
-        <Field label="Name">
+        <F label="Name">
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="6×10 bubble mailers" />
-        </Field>
+        </F>
         <div className="grid-2">
-          <Field label="Counted in">
+          <F label="Counted in">
             <Input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={40} />
-          </Field>
-          <Field label="Cost each ($)">
+          </F>
+          <F label="Cost each ($)">
             <Input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" />
-          </Field>
-          <Field label="Reorder at">
+          </F>
+          <F label="Reorder at">
             <Input value={reorderPoint} onChange={(e) => setReorderPoint(e.target.value)} inputMode="numeric" />
-          </Field>
-          <Field label="Used for" hint="The line of tonight's plan this supply answers.">
+          </F>
+          <F label="Used for" hint="The line of tonight's plan this supply answers.">
             <Select value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="">Nothing in the plan</option>
               {SHIP_SUPPLY_ROLES.map((r) => (
@@ -336,15 +336,15 @@ function EditSupply({ supply, onClose, onRemove }: { supply: Supply | null; onCl
                 </option>
               ))}
             </Select>
-          </Field>
+          </F>
         </div>
-        <Field label="Reorder link">
+        <F label="Reorder link">
           <Input value={reorderUrl} onChange={(e) => setReorderUrl(e.target.value)} placeholder="https://" maxLength={500} />
-        </Field>
+        </F>
         <Checkbox label="Bought regularly" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} />
-        <Field label="Notes">
+        <F label="Notes">
           <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={2000} />
-        </Field>
+        </F>
         {bad ? <Notice tone="error">{bad}</Notice> : null}
         <ErrorLine error={save.error} />
       </div>
@@ -400,25 +400,25 @@ function SupplyAction({ kind, supply, onClose }: { kind: 'purchase' | 'use' | 'a
     >
       <div className="stack">
         {kind === 'use' || kind === 'adjust' ? (
-          <Field label={kind === 'use' ? 'How many were used' : 'How many are on the shelf'} hint={`${supply.quantity} on hand now.`}>
+          <F label={kind === 'use' ? 'How many were used' : 'How many are on the shelf'} hint={`${supply.quantity} on hand now.`}>
             <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="numeric" autoFocus />
-          </Field>
+          </F>
         ) : (
           <div className="grid-2">
-            <Field label="Packs">
+            <F label="Packs">
               <Input value={units} onChange={(e) => setUnits(e.target.value)} inputMode="numeric" />
-            </Field>
-            <Field label="Items per pack">
+            </F>
+            <F label="Items per pack">
               <Input value={per} onChange={(e) => setPer(e.target.value)} inputMode="numeric" />
-            </Field>
-            <Field label="Total paid ($)" hint={kind === 'purchase' ? 'Folded into the average cost per item.' : undefined}>
+            </F>
+            <F label="Total paid ($)" hint={kind === 'purchase' ? 'Folded into the average cost per item.' : undefined}>
               <Input value={total} onChange={(e) => setTotal(e.target.value)} inputMode="decimal" />
-            </Field>
+            </F>
           </div>
         )}
-        <Field label="Note">
+        <F label="Note">
           <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-        </Field>
+        </F>
         {bad ? <Notice tone="error">{bad}</Notice> : null}
         <ErrorLine error={run.error} />
       </div>

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Badge, Button, Card, CenterLoader, Empty, Field, Input, Modal, Notice } from '@cfo/ui'
+import { Badge, Button, Card, CenterLoader, Empty, Input, Modal, Notice } from '@cfo/ui'
 import { SHIP_BREAK_STATUS_LABELS, SHIP_STAGE_LABELS, SHIP_STAGES, type ShipBreakSummary } from '@cfo/domain'
 import { api } from '../../lib/api'
 import { useEntitlements } from '../../lib/session'
 import { SubLink } from '../kit'
-import { ErrorLine, Progress, Tile, money, plural } from './common'
+import { ErrorLine, F, Progress, Tile, breakName, money, plural } from './common'
 import { useShip, useShipWrite, type FloorResponse, type ShowSummary } from './data'
 
 /**
@@ -129,7 +129,7 @@ export function Today() {
           <ul className="plain-list">
             {f.collisions.map((c) => (
               <li key={`${c.breakId}-${c.teamName}`}>
-                {c.breakLabel}: {c.teamName} went to {c.handles.map((h) => `@${h}`).join(' and ')}
+                {breakName(c.breakLabel)}: {c.teamName} went to {c.handles.map((h) => `@${h}`).join(' and ')}
               </li>
             ))}
           </ul>
@@ -200,9 +200,9 @@ export function Today() {
             </>
           }
         >
-          <Field label="Report name" hint="Leave blank to name it after tonight's shows.">
+          <F label="Report name" hint="Leave blank to name it after tonight's shows.">
             <Input value={nightName} onChange={(e) => setNightName(e.target.value)} maxLength={200} />
-          </Field>
+          </F>
           <ErrorLine error={night.error} />
         </Modal>
       ) : null}
@@ -217,7 +217,7 @@ export function BreakChips({ breaks }: { breaks: ShipBreakSummary[] }) {
       {breaks.map((b) => (
         <SubLink key={b.id} to={`orders/break/${b.id}`} className={`ship-chip ship-chip-${b.ready ? 'ready' : b.status}`} data-testid="break-chip">
           <span className="ship-chip-head">
-            <strong>{b.breakLabel}</strong>
+            <strong>{breakName(b.breakLabel)}</strong>
             {b.ready ? <Badge tone="success">Off the bench</Badge> : <Badge>{SHIP_BREAK_STATUS_LABELS[b.status]}</Badge>}
           </span>
           <span className="small muted">

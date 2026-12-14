@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Badge, Button, Card, CenterLoader, Empty, Field, Input, Modal, Notice, Select, Textarea } from '@cfo/ui'
+import { Badge, Button, Card, CenterLoader, Empty, Input, Modal, Notice, Select, Textarea } from '@cfo/ui'
 import { SHIP_EXPORT_KINDS, SHIP_EXPORT_LABELS, SHIP_STAGE_LABELS, SHIP_STAGES, addDays, businessToday, type ShipBatchUrl } from '@cfo/domain'
 import { api } from '../../lib/api'
 import { formatDay, formatInstant } from '../../lib/format'
 import { usePermission, useWorkspace } from '../../lib/session'
 import { SubLink, useSubPath } from '../kit'
-import { ErrorLine, ScopeSelect, StageBadge, Tile, money, plural, scopeQuery, useScope } from './common'
+import { ErrorLine, F, ScopeSelect, StageBadge, Tile, breakName, money, plural, scopeQuery, useScope } from './common'
 import { useShip, useShipUrl, useShipWrite, type CalendarMonth, type FloorResponse, type SalesResponse, type SnapshotDetail, type SnapshotSummary } from './data'
 
 /**
@@ -69,7 +69,7 @@ function Sales() {
               {s.byBreak.map((b) => (
                 <tr key={b.breakId ?? 'loose'}>
                   <td data-label="Break" className="ship-card-head">
-                    {b.breakLabel ?? 'Outside a break'}
+                    {breakName(b.breakLabel)}
                   </td>
                   <td data-label="Cards" className="num">
                     {b.cards}
@@ -156,9 +156,9 @@ function Tracking() {
           Paste the carrier's tracking export (a tracking number and a status on each line, or CSV with those columns). Each package's status follows it, except where someone set it by
           hand. Labels themselves are bought outside Card Front Office.
         </p>
-        <Field label="Tracking file">
+        <F label="Tracking file">
           <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={'9400100000000000000001, Delivered\n9400100000000000000002, In transit'} />
-        </Field>
+        </F>
         <div className="row wrap">
           <Button disabled={!text.trim()} loading={read.isPending} onClick={() => read.mutate(text)}>
             Read it
@@ -270,9 +270,9 @@ function Snapshots() {
             </>
           }
         >
-          <Field label="Report name">
+          <F label="Report name">
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus />
-          </Field>
+          </F>
           <ErrorLine error={make.error} />
         </Modal>
       ) : null}
@@ -407,9 +407,9 @@ function SnapshotScreen({ id }: { id: string }) {
             </>
           }
         >
-          <Field label="Name">
+          <F label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
-          </Field>
+          </F>
           <ErrorLine error={rename.error} />
         </Modal>
       ) : null}

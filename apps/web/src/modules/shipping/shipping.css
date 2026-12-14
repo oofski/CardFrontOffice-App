@@ -3,7 +3,9 @@
    .ship-cards turns into stacked cards on a phone. */
 
 .ship .ship-h2 { margin: 0; font-size: 17px; }
-.ship-pad { padding: 12px 20px 0; margin: 0; }
+.ship-pad { padding: 12px 20px; margin: 0; }
+.ship .card-head { flex-wrap: wrap; gap: 8px; }
+.ship .card-head .row { flex-wrap: wrap; }
 .ship-mono { font-family: var(--mono); }
 .ship-warn-text { color: var(--warning-strong); }
 .ship-address { white-space: pre-line; }
@@ -158,12 +160,12 @@
   .ship-cards, .ship-cards tbody, .ship-cards tr, .ship-cards td { display: block; width: 100%; }
   .ship-cards tr { padding: 10px 14px; border-bottom: 1px solid var(--border); }
   .ship-cards tr:last-child { border-bottom: 0; }
-  .ship-cards td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
-  .ship-cards td::before { content: attr(data-label); color: var(--text-3); font-size: var(--fs-caption); text-align: left; flex: none; }
+  .ship-cards td { border: 0; padding: 3px 0; display: flow-root; text-align: right; }
+  .ship-cards td::before { content: attr(data-label); float: left; margin-right: 12px; color: var(--text-3); font-family: var(--font); font-size: var(--fs-caption); line-height: 20px; text-align: left; }
   .ship-cards td[data-label='']::before { content: none; }
   .ship-cards td.ship-card-head { display: block; text-align: left; font-size: var(--fs-body); padding-bottom: 4px; }
   .ship-cards td.ship-card-head::before { content: none; }
   .ship-cards td.num { text-align: right; }
-  .ship-cards td.ship-actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px; white-space: normal; }
+  .ship-cards td.ship-actions { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 6px; white-space: normal; text-align: left; }
   .ship-cards td.ship-actions .btn + .btn { margin-left: 0; }
 }

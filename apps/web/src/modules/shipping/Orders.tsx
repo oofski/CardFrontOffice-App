@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Field, Input, Modal, Notice, Select, Textarea } from '@cfo/ui'
+import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Input, Modal, Notice, Select, Textarea } from '@cfo/ui'
 import {
   SHIP_BREAK_STATUS_LABELS,
   SHIP_BREAK_STATUSES,
@@ -16,7 +16,7 @@ import { api } from '../../lib/api'
 import { formatInstant } from '../../lib/format'
 import { usePermission, useWorkspace } from '../../lib/session'
 import { SubLink, useSubPath } from '../kit'
-import { ErrorLine, Progress, ScopeSelect, StageBadge, money, plural, scopeQuery, useScope, useSlipOpener } from './common'
+import { ErrorLine, F, Progress, ScopeSelect, StageBadge, breakName, money, plural, scopeQuery, useScope, useSlipOpener } from './common'
 import { useShip, useShipWrite, type BreakDetail, type BreaksResponse, type FloorResponse, type OrderDetail, type OrdersResponse } from './data'
 import { PackPhotos } from './Photos'
 import { BreakChips } from './Today'
@@ -174,7 +174,7 @@ function BreakScreen({ breakId }: { breakId: string }) {
       <Card
         title={
           <div className="row wrap">
-            <h2>{br.breakLabel}</h2>
+            <h2>{breakName(br.breakLabel)}</h2>
             {br.ready ? <Badge tone="success">Off the bench</Badge> : <Badge>{SHIP_BREAK_STATUS_LABELS[br.status]}</Badge>}
           </div>
         }
@@ -187,7 +187,7 @@ function BreakScreen({ breakId }: { breakId: string }) {
         </p>
         {br.audit && !br.audit.hasAll && br.audit.missingCount ? (
           <p className="small">
-            {plural(br.audit.missingCount, 'team')} nobody bought: {br.audit.missingTeams.join(', ')}. They are bagged to the house.
+            {plural(br.audit.missingCount, 'team')} nobody bought; they are bagged to the house (listed below with the others).
           </p>
         ) : null}
         {br.audit?.collisions.length ? (
@@ -332,7 +332,7 @@ function BreakScreen({ breakId }: { breakId: string }) {
             </>
           }
         >
-          <p>Steps 1 and 2, every bag and every top sleeve in {br.breakLabel} go back to not done. Picked and packed packages are not touched.</p>
+          <p>Steps 1 and 2, every bag and every top sleeve in {breakName(br.breakLabel)} go back to not done. Picked and packed packages are not touched.</p>
           <ErrorLine error={clear.error} />
         </Modal>
       ) : null}
@@ -400,7 +400,7 @@ function PackageList() {
   return (
     <Card flush>
       <div className="ship-list-tools">
-        <Input placeholder="Search a buyer, team, order or tracking number" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search packages" />
+        <Input placeholder="Buyer, team, order or tracking" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search packages" />
         <Select value={stage} onChange={(e) => setStage(e.target.value)} aria-label="Stage">
           <option value="">Every stage</option>
           {SHIP_STAGES.map((s) => (
@@ -547,7 +547,7 @@ function PackageScreen({ shipmentId }: { shipmentId: string }) {
               <div key={b.breakId ?? `loose-${b.looseKind}`} className="ship-order-break">
                 <div className="row between">
                   <strong>
-                    {b.breakId ? <SubLink to={`orders/break/${b.breakId}`}>{b.breakLabel}</SubLink> : b.looseKind === 'giveaway' ? 'Giveaways' : 'Outside a break'}
+                    {b.breakId ? <SubLink to={`orders/break/${b.breakId}`}>{breakName(b.breakLabel)}</SubLink> : b.looseKind === 'giveaway' ? 'Giveaways' : 'Outside a break'}
                   </strong>
                   <span className="small muted">
                     {b.picked}/{b.total}
@@ -617,7 +617,7 @@ function PackageScreen({ shipmentId }: { shipmentId: string }) {
           </Card>
           {canPack ? (
             <Card title="Notes and holds">
-              <div className="stack tight">
+              <div className="row wrap">
                 <Button size="sm" onClick={() => (o.onHold ? patch.mutate({ onHold: false }) : setEditing('hold'))} loading={patch.isPending && editing === null}>
                   {o.onHold ? 'Release the hold' : 'Put on hold'}
                 </Button>
@@ -688,20 +688,20 @@ function EditOrder({
         {kind === 'carrier' ? (
           <>
             <Notice tone="info">Tracking numbers are entered here or read from a tracking file on the Reports tab. Labels are bought outside Card Front Office.</Notice>
-            <Field label="Tracking number">
+            <F label="Tracking number">
               <Input value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={60} />
-            </Field>
+            </F>
             <div className="grid-2">
-              <Field label="Carrier">
+              <F label="Carrier">
                 <Input value={carrier} onChange={(e) => setCarrier(e.target.value)} maxLength={40} placeholder="USPS" />
-              </Field>
-              <Field label="Service">
+              </F>
+              <F label="Service">
                 <Input value={service} onChange={(e) => setService(e.target.value)} maxLength={80} placeholder="Ground Advantage" />
-              </Field>
-              <Field label="Weight (oz)">
+              </F>
+              <F label="Weight (oz)">
                 <Input value={weight} onChange={(e) => setWeight(e.target.value)} inputMode="decimal" maxLength={10} placeholder="4.5" />
-              </Field>
-              <Field label="Carrier status">
+              </F>
+              <F label="Carrier status">
                 <Select value={status} onChange={(e) => setStatus(e.target.value)}>
                   {SHIP_STATUS_CODES.map((c) => (
                     <option key={c} value={c}>
@@ -709,13 +709,13 @@ function EditOrder({
                     </option>
                   ))}
                 </Select>
-              </Field>
+              </F>
             </div>
           </>
         ) : (
-          <Field label={kind === 'hold' ? 'Why is it held?' : title}>
+          <F label={kind === 'hold' ? 'Why is it held?' : title}>
             <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={kind === 'notes' ? 2000 : kind === 'hold' ? 300 : 500} />
-          </Field>
+          </F>
         )}
         <ErrorLine error={error} />
       </div>

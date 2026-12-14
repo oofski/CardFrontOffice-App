@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Badge, Notice, Select, type Tone } from '@cfo/ui'
+import { cloneElement, createContext, useContext, useId, useState, type ReactElement, type ReactNode } from 'react'
+import { Badge, Field, Notice, Select, type Tone } from '@cfo/ui'
 import { SHIP_STAGE_LABELS, formatCents, type ShipFulfillmentStage } from '@cfo/domain'
 import { api, errorMessage } from '../../lib/api'
 import { useShipUrl, type ShowSummary } from './data'
@@ -28,6 +28,19 @@ export function StageBadge({ stage }: { stage: string }) {
 export function ErrorLine({ error }: { error: unknown }) {
   if (!error) return null
   return <Notice tone="error">{errorMessage(error)}</Notice>
+}
+
+/** A slip's break label ("1", "12A") as people say it: "Break 1". */
+export const breakName = (label: string | null | undefined): string => (!label ? 'Outside a break' : /^\d/.test(label) ? `Break ${label}` : label)
+
+/** A form field whose label is tied to its control, so screen readers (and tests) find it by name. */
+export function F({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactElement<{ id?: string }> }) {
+  const id = useId()
+  return (
+    <Field label={label} hint={hint} htmlFor={id}>
+      {cloneElement(children, { id })}
+    </Field>
+  )
 }
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`

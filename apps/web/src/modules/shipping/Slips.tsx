@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
-import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Field, Input, Modal, Notice, Select } from '@cfo/ui'
+import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Input, Modal, Notice, Select } from '@cfo/ui'
 import { SHIP_SPORT_LABELS, SHIP_SPORTS, businessToday } from '@cfo/domain'
 import { api } from '../../lib/api'
 import { formatDay, formatInstant } from '../../lib/format'
 import { useEntitlements, usePermission, useWorkspace } from '../../lib/session'
 import { SubLink, useSubPath } from '../kit'
-import { ErrorLine, money, plural, useSlipOpener } from './common'
+import { ErrorLine, F, breakName, money, plural, useSlipOpener } from './common'
 import { useShip, useShipWrite, type CrewSheet, type DeletePlan, type FloorResponse, type ImportRecord, type ShowSummary, type Warning } from './data'
 
 /**
@@ -110,7 +110,7 @@ function UploadAndShows() {
             <p className="small muted">
               The marketplace's packing-slip PDF for a show: one page or more per buyer. Each PDF becomes a show on the floor, read into breaks, buyers and packages.
             </p>
-            <Field label="Packing-slip PDFs" hint="Up to 10 at a time, 40 MB each.">
+            <F label="Packing-slip PDFs" hint="Up to 10 at a time, 40 MB each.">
               <input
                 ref={fileRef}
                 type="file"
@@ -120,15 +120,15 @@ function UploadAndShows() {
                 data-testid="slip-input"
                 onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
               />
-            </Field>
+            </F>
             <div className="grid-2">
-              <Field label="Show name" hint="Optional. Otherwise it is read from the slips.">
+              <F label="Show name" hint="Optional. Otherwise it is read from the slips.">
                 <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Friday night breaks" />
-              </Field>
-              <Field label="Show date">
+              </F>
+              <F label="Show date">
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              </Field>
-              <Field label="League">
+              </F>
+              <F label="League">
                 <Select value={sport} onChange={(e) => setSport(e.target.value)}>
                   <option value="auto">Work it out from the teams</option>
                   {SHIP_SPORTS.map((s) => (
@@ -137,8 +137,8 @@ function UploadAndShows() {
                     </option>
                   ))}
                 </Select>
-              </Field>
-              <Field label="This upload is" hint={replace ? 'The show keeps its place and the work already done on it.' : undefined}>
+              </F>
+              <F label="This upload is" hint={replace ? 'The show keeps its place and the work already done on it.' : undefined}>
                 <Select value={replace} onChange={(e) => setReplace(e.target.value)}>
                   <option value="">A new show</option>
                   {shows.map((s) => (
@@ -147,7 +147,7 @@ function UploadAndShows() {
                     </option>
                   ))}
                 </Select>
-              </Field>
+              </F>
             </div>
             <div className="row">
               <Button variant="primary" disabled={!files.length} loading={upload.isPending} onClick={submit}>
@@ -290,12 +290,12 @@ function EditShow({ show, onClose }: { show: ShowSummary; onClose: () => void })
       }
     >
       <div className="stack">
-        <Field label="Name" hint={`Blank uses the name on the slips: ${show.eventName}`}>
+        <F label="Name" hint={`Blank uses the name on the slips: ${show.eventName}`}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
-        </Field>
-        <Field label="Show date">
+        </F>
+        <F label="Show date">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
+        </F>
         <ErrorLine error={save.error} />
       </div>
     </Modal>
@@ -365,9 +365,9 @@ function ClearFloor({ onClose }: { onClose: () => void }) {
     >
       <div className="stack">
         <p>Every show, package and pack photo leaves the floor. Finish a show instead to keep its report.</p>
-        <Field label="Type CLEAR to confirm">
+        <F label="Type CLEAR to confirm">
           <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-        </Field>
+        </F>
         <ErrorLine error={clear.error} />
       </div>
     </Modal>
@@ -473,7 +473,7 @@ function Crew() {
             return (
               <tr key={b.id}>
                 <td data-label="Break" className="ship-card-head">
-                  <SubLink to={`orders/break/${b.id}`}>{b.breakLabel}</SubLink> {b.ready ? <Badge tone="success">Off the bench</Badge> : null}
+                  <SubLink to={`orders/break/${b.id}`}>{breakName(b.breakLabel)}</SubLink> {b.ready ? <Badge tone="success">Off the bench</Badge> : null}
                 </td>
                 <td data-label="Cards">
                   {b.cards}
@@ -486,7 +486,7 @@ function Crew() {
                         <span key={a.id} className="ship-pill on">
                           {a.name}
                           {c.canManage ? (
-                            <button type="button" className="ship-pill-x" aria-label={`Take ${b.breakLabel} from ${a.name}`} onClick={() => remove.mutate(a.id)}>
+                            <button type="button" className="ship-pill-x" aria-label={`Take ${breakName(b.breakLabel)} from ${a.name}`} onClick={() => remove.mutate(a.id)}>
                               ×
                             </button>
                           ) : null}
@@ -500,7 +500,7 @@ function Crew() {
                 {c.canManage ? (
                   <td data-label="Hand to">
                     <span className="row">
-                      <Select value={who[b.id] ?? ''} onChange={(e) => setWho({ ...who, [b.id]: e.target.value })} aria-label={`Hand ${b.breakLabel} to`}>
+                      <Select value={who[b.id] ?? ''} onChange={(e) => setWho({ ...who, [b.id]: e.target.value })} aria-label={`Hand ${breakName(b.breakLabel)} to`}>
                         <option value="">Choose…</option>
                         {c.members.map((m) => (
                           <option key={m.userId} value={m.userId}>
