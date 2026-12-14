@@ -17,7 +17,7 @@ const schema = z.object({
   MAIL_ADAPTER: z.enum(['dev', 'postmark']).default('dev'),
   MAIL_FROM: z.string().default('Card Front Office <no-reply@cardfrontoffice.test>'),
   POSTMARK_SERVER_TOKEN: z.string().optional(),
-  /** "s3" for R2 or MinIO; "memory" keeps files in the process (tests, or dev without MinIO). */
+  /** "s3" for R2 or the local S3 server; "memory" keeps files in the process (tests, or dev without one). */
   STORAGE_ADAPTER: z.enum(['s3', 'memory']).default('s3'),
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default('auto'),

@@ -18,18 +18,22 @@ services:
       timeout: 3s
       retries: 30
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+  # A local S3 server standing in for Cloudflare R2: Versity Gateway, open
+  # source (Apache 2.0). MinIO's image used to sit here; it is no longer
+  # published for anonymous pulls. Files land in the s3data volume; the API
+  # creates the bucket itself when it starts locally.
+  s3:
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /s3/data /s3/meta && exec /usr/local/bin/versitygw --access cfo-local-key --secret cfo-local-secret posix /s3/data"]
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      VGW_REGION: us-east-1
+      # File details go in a folder rather than extended attributes, so any disk works.
+      VGW_META_SIDECAR: /s3/meta
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:7070"
     volumes:
-      - miniodata:/data
+      - s3data:/s3
 
 volumes:
   pgdata:
-  miniodata:
+  s3data:

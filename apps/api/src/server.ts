@@ -3,7 +3,7 @@ import { createAuth } from './auth'
 import { buildApp } from './app'
 import { loadConfig } from './config'
 import { createMailer } from './mail'
-import { createStorage } from './storage'
+import { createStorage, S3Storage } from './storage'
 
 async function main(): Promise<void> {
   const config = loadConfig()
@@ -12,6 +12,7 @@ async function main(): Promise<void> {
   const db = createDb(pool)
   const mailer = createMailer(config)
   const storage = createStorage(config)
+  if (config.APP_ENV === 'local' && storage instanceof S3Storage) await storage.ensureBucket()
   const auth = createAuth({ db, mailer, baseURL: config.BETTER_AUTH_URL, secret: config.BETTER_AUTH_SECRET, production: config.NODE_ENV === 'production' })
   const version = process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? process.env.npm_package_version ?? 'dev'
   const app = await buildApp({ config, db, auth, mailer, storage, version })

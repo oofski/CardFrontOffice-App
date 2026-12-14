@@ -32,7 +32,7 @@ cp .env.example .env
 pnpm install
 ```
 
-**Postgres and MinIO with Docker:**
+**Postgres and a local S3 server with Docker:**
 
 ```bash
 pnpm db:up
@@ -45,8 +45,9 @@ database and can create roles:
 sudo -u postgres psql -c "create role cfo_owner login superuser password 'cfo_owner'" -c "create database cfo owner cfo_owner"
 ```
 
-Without MinIO, add `STORAGE_ADAPTER=memory` to `.env` (logos are then kept in
-memory and lost on restart; nothing else changes).
+The S3 server (Versity Gateway) stands in for Cloudflare R2; the API creates
+its bucket on first start. Without it, add `STORAGE_ADAPTER=memory` to `.env`
+(logos are then kept in memory and lost on restart; nothing else changes).
 
 Then:
 
@@ -114,12 +115,12 @@ pnpm test:e2e
 
 `test:integration` needs `DATABASE_URL` (the owner connection, from `.env` or
 the shell) and creates its own throwaway database. Set `S3_ENDPOINT` to also
-test the real storage adapter against MinIO. `test:e2e` builds everything,
+test the real storage adapter against the local S3 server. `test:e2e` builds everything,
 creates a separate `cfo_e2e` database, seeds it and drives Chromium through
 sign-up, workspaces, invitations, roles, the admin console and support access.
 
 CI (`.github/workflows/ci.yml`) runs all five on every pull request against
-Postgres 16 and MinIO.
+Postgres 16 and the same S3 server.
 
 ## Color schemes
 

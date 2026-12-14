@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CreateBucketCommand, DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { isUuid } from '@cfo/domain'
 
@@ -9,8 +9,9 @@ import { isUuid } from '@cfo/domain'
  * checked the person is a member of that workspace. The bucket is private;
  * there is no public URL to any file.
  *
- * Cloudflare R2 in staging and production (S3-compatible), MinIO locally, and
- * an in-memory store for tests and for running without either.
+ * Cloudflare R2 in staging and production (S3-compatible), a local S3 server
+ * (Versity Gateway, see docker-compose.yml) in development and CI, and an
+ * in-memory store for tests and for running without either.
  */
 export interface Storage {
   readonly kind: 's3' | 'memory'
@@ -59,6 +60,19 @@ export class S3Storage implements Storage {
 
   async signedUrl(key: string, ttlSeconds = SIGNED_URL_TTL_SECONDS): Promise<string> {
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.opts.bucket, Key: key }), { expiresIn: ttlSeconds })
+  }
+
+  /**
+   * Creates the bucket if it is missing. For a LOCAL S3 server only (the API
+   * calls it at boot when APP_ENV=local, and the S3 test calls it): in staging
+   * and production the R2 bucket is made once, by hand, with its own access rules.
+   */
+  async ensureBucket(): Promise<void> {
+    try {
+      await this.client.send(new HeadBucketCommand({ Bucket: this.opts.bucket }))
+    } catch {
+      await this.client.send(new CreateBucketCommand({ Bucket: this.opts.bucket }))
+    }
   }
 }
 

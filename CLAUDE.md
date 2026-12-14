@@ -33,7 +33,8 @@ answer stays no.
 5. **Files go to object storage under `org/{orgId}/...`** through
    `apps/api/src/storage.ts` (`orgKey`). They are served only by short-lived
    signed URLs, issued after the membership check. Cloudflare R2 in
-   production, MinIO locally, an in-memory store in tests.
+   production, a local S3 server (Versity Gateway, in docker-compose) in
+   development and CI, an in-memory store in tests.
 6. **Money is integer cents in `bigint` columns. Quantities are integers.**
    No floats anywhere money is stored or summed (`packages/domain/src/money.ts`).
 7. **Each workspace has an IANA `time_zone`.** Instants are `timestamptz`.
