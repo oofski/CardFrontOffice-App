@@ -1,0 +1,22 @@
+/* The search-and-pick box shared by the contact and product pickers. */
+.typeahead { position: relative; width: 100%; }
+.typeahead-list {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+  margin: 0; padding: 4px; list-style: none; max-height: 320px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.typeahead-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; min-height: 40px; }
+.typeahead-item.active { background: var(--brand-50); }
+.typeahead-item .t-main { display: flex; flex-direction: column; min-width: 0; }
+.typeahead-item .t-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.typeahead-item .t-sub { font-size: var(--fs-caption); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.typeahead-item .t-side { font-size: var(--fs-caption); color: var(--text-2); white-space: nowrap; text-align: right; }
+.typeahead-item .t-side.none { color: var(--danger-strong); }
+.typeahead-extra { border-top: 1px solid var(--border); color: var(--brand-700); font-weight: 600; justify-content: flex-start; }
+.typeahead-note { padding: 10px; color: var(--text-3); font-size: var(--fs-sm); }
+
+/* A chosen record, shown in place of the search box. */
+.picked { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-h); padding: 4px 6px 4px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); }
+.picked .t-main { display: flex; flex-direction: column; min-width: 0; }
+.picked .t-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picked .t-sub { font-size: var(--fs-caption); color: var(--text-3); }

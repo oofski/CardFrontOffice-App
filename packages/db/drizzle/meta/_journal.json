@@ -29,6 +29,13 @@
       "when": 1797230547752,
       "tag": "0003_console_dashboard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797234089334,
+      "tag": "0004_contacts_inventory",
+      "breakpoints": true
     }
   ]
 }

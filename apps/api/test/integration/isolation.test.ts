@@ -178,7 +178,7 @@ describe('schema', () => {
   })
 
   it('knows every business table', () => {
-    expect([...BUSINESS_TABLES].sort()).toEqual(['counters', 'notes'])
+    expect([...BUSINESS_TABLES].sort()).toEqual(['case_label_prints', 'contact_imports', 'contacts', 'counters', 'inventory_incoming', 'inventory_lots', 'inventory_product_images', 'inventory_products', 'inventory_resets', 'inventory_scans', 'inventory_serial_events', 'inventory_serials', 'inventory_stock', 'inventory_transactions', 'inventory_txn_lots', 'notes', 'stock_locations'])
   })
 })
 

@@ -37,7 +37,9 @@ export const SERIES = {
   purchase_order: { key: 'purchase_order', label: 'Purchase orders', prefix: 'PO-', pad: 4, first: 1001, hint: 'Given to a purchase order when it is raised.' },
   // Deliberately bare: an invoice number goes to QuickBooks as typed, and most
   // existing series are plain digits.
-  invoice: { key: 'invoice', label: 'Invoice numbers', prefix: '', pad: 1, first: 1001, hint: 'The number QuickBooks receives.' }
+  invoice: { key: 'invoice', label: 'Invoice numbers', prefix: '', pad: 1, first: 1001, hint: 'The number QuickBooks receives.' },
+  // Bare five digits, as written on a carton; each box is the case number plus its position (10042-07).
+  case_serial: { key: 'case_serial', label: 'Case and box numbers', prefix: '', pad: 5, first: 10001, hint: 'Given to each case or box as it is received.' }
 } as const satisfies Record<string, SeriesDefinition>
 
 export type SeriesKey = keyof typeof SERIES
