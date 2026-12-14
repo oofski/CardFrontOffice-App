@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { shipSupplies, shipSupplyOrders, shipSupplyTransactions } from '@cfo/db'
 import {
   SHIP_SUPPLY_ROLES,
+  businessDateOf,
   businessToday,
   shipBreakSummaries,
   shipCostSupplyPlan,
@@ -113,7 +114,7 @@ export function registerSupplyRoutes(r: OrgRouter): void {
       const names = await memberNames(ctx)
       const supplyName = new Map(rows.map((s) => [s.id, s.name]))
       const monthStart = `${businessToday(ctx.org.timeZone).slice(0, 7)}-01`
-      const spendThisMonth = txns.filter((t) => t.type === 'purchase' && t.createdAt.toISOString().slice(0, 10) >= monthStart).reduce((n, t) => n + (t.totalCents ?? 0), 0)
+      const spendThisMonth = txns.filter((t) => t.type === 'purchase' && businessDateOf(t.createdAt, ctx.org.timeZone) >= monthStart).reduce((n, t) => n + (t.totalCents ?? 0), 0)
       const manage = ctx.can('shipping.manage')
       return {
         supplies: rows.map((s) => (manage ? s : { ...s, unitCostCents: null, stockValueCents: null })),
