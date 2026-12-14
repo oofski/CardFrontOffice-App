@@ -5,6 +5,11 @@ import type { ModuleDeps } from '..'
 import { registerContactReferences } from '../contacts/service'
 import { registerProductRoutes } from './products'
 import { registerStockRoutes } from './stockRoutes'
+import { registerScanRoutes } from './scanRoutes'
+import { registerIncomingRoutes } from './incomingRoutes'
+import { registerSerialRoutes } from './serialRoutes'
+import { registerCountRoutes } from './countRoutes'
+import { registerOverviewRoutes } from './overviewRoutes'
 
 /**
  * Inventory module routes: the catalog, stock by location, cost layers, the
@@ -14,6 +19,11 @@ import { registerStockRoutes } from './stockRoutes'
 export function registerInventoryRoutes(r: OrgRouter, deps: ModuleDeps): void {
   registerProductRoutes(r, deps)
   registerStockRoutes(r, deps)
+  registerScanRoutes(r, deps)
+  registerIncomingRoutes(r, deps)
+  registerSerialRoutes(r, deps)
+  registerCountRoutes(r, deps)
+  registerOverviewRoutes(r, deps)
 
   // When contacts are combined, the suppliers on cost layers and the buyers on
   // counter sales follow the record kept.

@@ -27,7 +27,20 @@ export const inventoryFixture: ModuleFixture = async ({ A, ids, bodies }) => {
   const txns = must(await A.client.get(`${base}/transactions?productId=${ids.productId}`), 'transactions')
   ids.transactionId = txns.body.transactions[0].id
 
+  // A receipt numbers its cases and boxes.
+  must(await A.client.post(`${base}/products/${ids.productId}/receive`, { quantity: 12, locationId: ids.locationId, unitCostCents: 10000 }), 'receive')
+  const serials = must(await A.client.get(`${base}/serials?productId=${ids.productId}`), 'serials')
+  ids.serialId = serials.body.serials.find((s: { kind: string }) => s.kind === 'box').id
+  const scan = must(await A.client.post(`${base}/scans`, { direction: 'in', clientToken: 'fixture-scan-0001', lines: [{ productId: ids.productId, quantity: 1, locationId: ids.locationId, rawCode: '012345678905' }] }), 'scan')
+  ids.scanId = scan.body.scans[0]
+  const inc = must(await A.client.post(`${base}/incoming`, { productId: ids.productId, locationId: ids.locationId, quantity: 2, reference: 'TRACK-0001' }), 'incoming')
+  ids.incomingId = inc.body.id
+  const count = must(await A.client.post(`${base}/counts/apply`, { text: 'SKU\tLocation\tQuantity\nALPHA-01\tAlpha Back Room\t3\n' }), 'count')
+  ids.resetId = count.body.reset.id
+
   bodies['PATCH /inventory/products/:productId'] = { name: 'Renamed by the wrong workspace' }
+  bodies['PATCH /inventory/incoming/:incomingId'] = { quantity: 9 }
+  bodies['POST /inventory/serials/:serialId/correct'] = { swapWithId: ids.serialId }
   bodies['POST /inventory/products/:productId/recost'] = { unitCostCents: 100 }
   bodies['POST /inventory/products/:productId/receive'] = { quantity: 1 }
   bodies['POST /inventory/products/:productId/adjust'] = { change: 1, reason: 'wrong workspace' }

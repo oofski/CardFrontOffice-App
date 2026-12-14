@@ -991,3 +991,24 @@ export async function resettleProduct(tx: OrgTx, productId: string): Promise<voi
     await settleShelf(tx, product, s.locationId)
   }
 }
+
+/**
+ * A count sheet that gives a cost: every open layer on that shelf is valued at
+ * that cost per stock unit from now on (zero clears the basis). Returns how
+ * many layers changed. Movements already made keep the cost they left at.
+ */
+export async function rebaseShelfCost(tx: OrgTx, productId: string, locationId: string, perStockUnitCents: number): Promise<number> {
+  const product = await getStockProduct(tx, productId)
+  if (!Number.isSafeInteger(perStockUnitCents) || perStockUnitCents < 0) throw new StockError('A cost is a whole number of cents, zero or more.', 'invalid_cost')
+  const per = invUnitsPerStockUnit(product)
+  const lots = await openLots(tx, productId, locationId, true)
+  let changed = 0
+  for (const l of lots) {
+    const remaining = invProrateCents(perStockUnitCents, l.qtyRemaining, per)
+    if (remaining === l.costRemainingCents) continue
+    await tx.update(inventoryLots).set({ costRemainingCents: remaining }).where(eq(inventoryLots.id, l.id))
+    changed++
+  }
+  if (changed) await syncAvgCost(tx, product)
+  return changed
+}

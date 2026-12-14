@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  invBuildCountPlan,
+  invCountMappingProblems,
+  invCountSheetText,
   invDescribeQty,
+  invParseCountSheet,
+  invParseSheetMoney,
   invFormatBoxSerial,
   invIdentifierGap,
   invNormalizeUpc,
@@ -104,5 +109,54 @@ describe('inventory: identifiers, search and serials', () => {
     expect(invValidatePicks(lots, [{ lotId: 'a', quantity: 2 }, { lotId: 'b', quantity: 1 }], 3)).toBeNull()
     expect(invValidatePicks(lots, [{ lotId: 'a', quantity: 3 }], 3)).toMatch(/only has 2/)
     expect(invValidatePicks(lots, [{ lotId: 'a', quantity: 1 }], 3)).toMatch(/still to place/)
+  })
+})
+
+describe('count sheets', () => {
+  const products = [
+    { id: 'p1', name: 'Demo Hobby Case', sku: 'DH-1', upc: '036000291452', unitType: 'case', boxesPerCase: 12 },
+    { id: 'p2', name: 'Demo Blaster', sku: 'DB-1', upc: null, unitType: 'box', boxesPerCase: null },
+    { id: 'p3', name: 'Demo Blaster', sku: 'DB-2', upc: null, unitType: 'box', boxesPerCase: null }
+  ]
+  const locations = [
+    { id: 'l1', name: 'Front Shelf' },
+    { id: 'l2', name: 'Back Room' }
+  ]
+  const onHand = new Map([
+    ['p1', new Map([['l1', 24]])],
+    ['p2', new Map([['l2', 3]])]
+  ])
+  const plan = (text: string, wholeWarehouse = false) => {
+    const sheet = invParseCountSheet(text)
+    return invBuildCountPlan({ sheet, mapping: sheet.mapping, products, locations, defaultLocationId: 'l1', onHand, wholeWarehouse })
+  }
+
+  it('reads a header and guesses each column', () => {
+    expect(invParseCountSheet('Product,SKU,UPC,Location,Qty on hand,Cost each\n').mapping).toEqual(['name', 'sku', 'upc', 'location', 'quantity', 'costEach'])
+    expect(invCountMappingProblems(['name', 'ignore'])).toContain('Say which column is the quantity on hand.')
+  })
+
+  it('counts cases in boxes, and refuses part of a box', () => {
+    const p = plan('UPC,Location,Qty\n036000291452,Front Shelf,1.5\n')
+    expect(p.rows[0]).toMatchObject({ status: 'change', units: 18, beforeUnits: 24 })
+    expect(plan('UPC,Qty\n036000291452,1.55\n').rows[0]!.status).toBe('invalid')
+  })
+
+  it('blocks a row that names two products or none, and lists shelves the sheet leaves out', () => {
+    const p = plan('Product,Qty\nDemo Blaster,2\nNo Such Thing,1\n', true)
+    expect(p.rows.map((r) => r.status)).toEqual(['ambiguous', 'unmatched'])
+    expect(p.blocking).toHaveLength(1)
+    const ok = plan('SKU,Location,Qty\nDB-1,Back Room,3\n', true)
+    expect(ok.rows[0]!.status).toBe('same')
+    expect(ok.missing).toEqual([expect.objectContaining({ productId: 'p1', locationId: 'l1', beforeUnits: 24 })])
+    expect(ok.warnings).toHaveLength(1)
+  })
+
+  it('reads money as cents and writes a sheet that reads back', () => {
+    expect(invParseSheetMoney('$1,250.5')).toBe(125050)
+    expect(invParseSheetMoney('')).toBeNull()
+    expect(Number.isNaN(invParseSheetMoney('ten'))).toBe(true)
+    const text = invCountSheetText([{ name: '=Demo', sku: 'DH-1', upc: null, location: 'Front Shelf', units: 18, product: products[0]! }], false)
+    expect(text.split('\n')[1]).toBe("'=Demo\tDH-1\t\tFront Shelf\t1.5")
   })
 })
