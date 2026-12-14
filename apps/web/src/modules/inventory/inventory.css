@@ -1,0 +1,115 @@
+/* Inventory module. Colours only from the shared variables. */
+
+.inv-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.inv-toolbar .inv-grow { flex: 1 1 240px; min-width: 0; }
+.inv-toolbar .input, .inv-toolbar .select { width: auto; }
+.inv-toolbar .inv-grow .input { width: 100%; }
+.inv-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.inv-thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-3); display: block; }
+.inv-thumb.none { display: flex; align-items: center; justify-content: center; color: var(--text-4); font-size: var(--fs-micro); }
+.inv-name { font-weight: 600; color: var(--text); text-decoration: none; }
+.inv-name:hover { text-decoration: underline; }
+.inv-sub { display: block; color: var(--text-3); font-size: var(--fs-caption); }
+.inv-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inv-pos { color: var(--success-strong); }
+.inv-neg { color: var(--danger-strong); }
+.inv-strike td { color: var(--text-4); text-decoration: line-through; }
+.inv-low { color: var(--warning-strong); font-weight: 600; }
+
+.inv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.inv-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow-sm); min-width: 0; }
+.inv-tile .inv-tile-label { color: var(--text-3); font-size: var(--fs-caption); font-weight: 600; }
+.inv-tile .inv-tile-figure { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+.inv-tile .inv-tile-sub { color: var(--text-3); font-size: var(--fs-caption); }
+.inv-tile.warn { background: var(--warning-bg); border-color: var(--warning-line); }
+.inv-tile.warn .inv-tile-figure { color: var(--warning-strong); }
+
+.inv-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.inv-product { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.inv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.inv-kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: var(--fs-sm); }
+.inv-kv dt { color: var(--text-3); }
+.inv-kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.inv-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.inv-photo { position: relative; }
+.inv-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); display: block; background: var(--surface-3); }
+.inv-photo button { position: absolute; top: 4px; right: 4px; }
+
+.inv-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.inv-form .inv-wide { grid-column: 1 / -1; }
+.inv-qty { display: flex; gap: 8px; align-items: flex-end; }
+.inv-qty .field { flex: 1; }
+.inv-modes { margin-bottom: 4px; }
+.inv-lots { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.inv-lots th, .inv-lots td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.inv-lots input { width: 70px; }
+
+/* Scan station */
+.inv-scan { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.inv-scan-input .input { font-size: 18px; height: 48px; font-family: var(--mono); }
+.inv-scan-dir { display: inline-flex; gap: 6px; }
+.inv-scan-dir .btn.is-on { background: var(--brand-500); color: var(--on-fill); border-color: var(--brand-500); }
+.inv-scan-lines { list-style: none; margin: 0; padding: 0; }
+.inv-scan-lines li { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.inv-scan-lines li .grow { min-width: 0; }
+.inv-scan-lines input { width: 70px; }
+.inv-flash { padding: 10px 14px; border-radius: var(--radius); background: var(--brand-50); border: 1px solid var(--brand-soft-2); color: var(--brand-800); }
+.inv-flash.bad { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-strong); }
+
+/* Find a box */
+.inv-serials { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv-serial { font-family: var(--mono); font-size: var(--fs-caption); padding: 3px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); text-decoration: none; }
+.inv-serial.gone { color: var(--text-4); background: var(--surface-3); }
+.inv-serial.here { border-color: var(--brand-500); box-shadow: 0 0 0 1px var(--brand-500); }
+.inv-timeline { list-style: none; margin: 0; padding: 0; }
+.inv-timeline li { padding: 8px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+
+/* Stock count */
+.inv-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.inv-map .inv-map-col { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.inv-map .inv-map-col .inv-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Labels: on screen a preview; printed, one label per box of the sheet. */
+.inv-label-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.inv-label { border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--surface); color: var(--text); display: flex; flex-direction: column; gap: 4px; break-inside: avoid; page-break-inside: avoid; }
+.inv-label .inv-label-serial { font-family: var(--mono); font-size: 26px; font-weight: 700; letter-spacing: 0.02em; }
+.inv-label .inv-label-name { font-weight: 650; line-height: 1.2; }
+.inv-label .inv-label-meta { color: var(--text-2); font-size: var(--fs-caption); }
+.inv-print-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+@media print {
+  .sidebar, .topbar, .support-banner, .tabs, .page-head, .inv-print-bar, .inv-no-print { display: none !important; }
+  .shell { display: block !important; }
+  .page { padding: 0 !important; }
+  .inv-label-sheet { grid-template-columns: repeat(2, 1fr); gap: 0.15in; }
+  .inv-label { border: 1px solid var(--ink-900); }
+}
+
+/* Phones: tables become one card per row, every cell labelled. */
+@media (max-width: 860px) {
+  .inv-product, .inv-scan, .inv-two { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .inv-form { grid-template-columns: 1fr; }
+  .inv-toolbar .input, .inv-toolbar .select { width: 100%; }
+  .inv-cards thead { display: none; }
+  .inv-cards, .inv-cards tbody, .inv-cards tr, .inv-cards td { display: block; width: 100%; }
+  .inv-cards tr { border-bottom: 1px solid var(--border); padding: 10px 14px; position: relative; }
+  .inv-cards td { border: 0 !important; padding: 2px 0 !important; text-align: left !important; white-space: normal !important; }
+  .inv-cards td[data-label]::before { content: attr(data-label) ': '; color: var(--text-3); font-size: var(--fs-caption); }
+  .inv-cards td.inv-cell-photo { position: absolute; right: 14px; top: 10px; width: auto; }
+  .inv-cards td.inv-cell-photo + td { padding-right: 52px !important; }
+  .inv-cards td.inv-cell-action { padding-top: 6px !important; }
+  .inv-tiles { grid-template-columns: 1fr 1fr; }
+  .inv-tile .inv-tile-figure { font-size: 20px; }
+  .inv-scan-lines li { flex-wrap: wrap; }
+}
+
+/* A long form inside a dialog scrolls, so its buttons stay on screen. */
+.inv-modal-scroll { max-height: calc(88vh - 150px); overflow-y: auto; margin: -16px; padding: 16px; }
+
+/* Filters sit in one row on a wide screen and stack on a phone. */
+.inv-filters .select { width: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+@media (max-width: 700px) {
+  .inv-filters .select { width: 100%; flex: 1 1 100%; }
+}

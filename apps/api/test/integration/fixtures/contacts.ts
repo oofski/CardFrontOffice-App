@@ -1,4 +1,8 @@
-import type { ModuleFixture } from './types'
+import { must, type ModuleFixture } from './types'
 
-/** Contacts: create one of each record in workspace A that a Contacts route takes an id for. */
-export const contactsFixture: ModuleFixture = async () => {}
+/** Contacts: one customer in workspace A, and a body each write validates. */
+export const contactsFixture: ModuleFixture = async ({ A, ids, bodies }) => {
+  const c = must(await A.client.post(`/api/o/${A.slug}/contacts`, { name: 'Alpha Customer', email: 'buyer.alpha@example.test', isCustomer: true, isSupplier: true }), 'contact')
+  ids.contactId = c.body.id
+  bodies['PATCH /contacts/:contactId'] = { name: 'Renamed by the wrong workspace' }
+}

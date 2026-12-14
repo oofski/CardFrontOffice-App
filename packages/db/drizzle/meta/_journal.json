@@ -57,6 +57,13 @@
       "when": 1797291480333,
       "tag": "0007_shipping",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797291659217,
+      "tag": "0008_contacts_inventory",
+      "breakpoints": true
     }
   ]
 }

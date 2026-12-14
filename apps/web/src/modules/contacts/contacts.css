@@ -1,0 +1,58 @@
+/* Contacts module. Colours only from the shared variables. */
+
+.ct-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ct-toolbar .input { max-width: 320px; }
+.ct-search { flex: 1 1 220px; min-width: 0; }
+.ct-search .input { max-width: none; width: 100%; }
+.ct-roles { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.ct-name { font-weight: 600; color: var(--text); text-decoration: none; }
+.ct-name:hover { text-decoration: underline; }
+.ct-aka { display: block; color: var(--text-3); font-size: var(--fs-caption); }
+.ct-retired td { color: var(--text-3); }
+.ct-selectbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--brand-50); }
+.ct-check { width: 34px; }
+.ct-check input { width: 16px; height: 16px; accent-color: var(--brand-500); }
+
+.ct-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.ct-form .ct-wide { grid-column: 1 / -1; }
+.ct-section-title { grid-column: 1 / -1; margin: 8px 0 0; font-size: var(--fs-sm); font-weight: 650; color: var(--text-2); }
+.ct-flags { display: flex; flex-wrap: wrap; gap: 16px; }
+.ct-address { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.ct-address .a-line { grid-column: span 6; }
+.ct-address .a-city { grid-column: span 3; }
+.ct-address .a-region { grid-column: span 1; }
+.ct-address .a-zip { grid-column: span 2; }
+.ct-address .a-country { grid-column: span 6; }
+.ct-shipto { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+
+.ct-detail { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.ct-side dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+.ct-side dt { font-size: var(--fs-caption); color: var(--text-3); }
+.ct-side dd { margin: 0; }
+
+.ct-combine { width: 100%; border-collapse: collapse; }
+.ct-combine th, .ct-combine td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: var(--fs-sm); }
+.ct-combine label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+.ct-combine input { margin-top: 3px; accent-color: var(--brand-500); }
+.ct-combine .none { color: var(--text-4); }
+
+.ct-import-lines { max-height: 360px; overflow: auto; }
+.ct-drop { border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+
+/* Phones: a table turns into one card per row, each cell labelled. */
+@media (max-width: 700px) {
+  .ct-form { grid-template-columns: 1fr; }
+  .ct-detail { grid-template-columns: 1fr; }
+  .ct-toolbar .input { max-width: none; }
+  .ct-cards thead { display: none; }
+  .ct-cards, .ct-cards tbody, .ct-cards tr, .ct-cards td { display: block; width: 100%; }
+  .ct-cards tr { border-bottom: 1px solid var(--border); padding: 10px 14px; position: relative; }
+  .ct-cards td { border: 0 !important; padding: 2px 0 !important; text-align: left !important; }
+  .ct-cards td[data-label]::before { content: attr(data-label) ': '; color: var(--text-3); font-size: var(--fs-caption); }
+  .ct-cards td.ct-check { position: absolute; right: 10px; top: 10px; width: auto; }
+  .ct-cards td.ct-empty { display: none; }
+  .ct-address .a-city, .ct-address .a-region, .ct-address .a-zip { grid-column: span 6; }
+}
+
+/* A long form inside a dialog scrolls, so its buttons stay on screen. */
+.ct-modal-scroll { max-height: calc(88vh - 150px); overflow-y: auto; margin: -16px; padding: 16px; }
