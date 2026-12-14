@@ -151,20 +151,29 @@ banner with **End**, every step in the audit log), and read the audit log.
 
 ## Deploying
 
-`render.yaml` is a Render Blueprint with two environments:
+Everything runs on Render: the app (screens and server together), the
+background worker and the Postgres 16 database.
 
-- **staging**: deploys on every push to the default branch. Migrations run
-  before each release (`preDeployCommand`); if they fail, the old version
-  keeps running.
-- **production**: never deploys on a push (`autoDeployTrigger: "off"`).
+- **`render.yaml` is staging only.** Applying it creates the staging web
+  service, worker and database, and nothing else. Staging deploys on every
+  push to the branch the Blueprint is connected to. Migrations run before
+  each release (`preDeployCommand`); if they fail, the old version keeps
+  running.
+- **`deploy/render.production.yaml` is production**, kept apart so it is not
+  created by accident. It never deploys on a push
+  (`autoDeployTrigger: "off"`). Create it later as its own Blueprint, with
+  that file as the Blueprint path.
 
-Each has a web service (API and web app together), a worker and Postgres 16.
-**Applying the Blueprint creates paid Render resources.** Staging starts with
-no paid mail or file service: email goes to the admin Outbox and files are
-kept in memory, until Postmark and Cloudflare R2 are approved.
+**Applying a Blueprint creates paid Render resources.** Staging starts with no
+paid mail or file service: email goes to the admin Outbox and files are kept
+in memory, until Postmark and Cloudflare R2 are approved.
 
-After the first staging deploy: set `BETTER_AUTH_URL` to the address people
-use, then create the first admin by signing up and running `grant-admin` in
-the web service's shell.
+To try staging: in Render choose **New → Blueprint**, connect this
+repository and its branch, and enter the web service's address (for example
+`https://cfo-staging-web.onrender.com`) when asked for `BETTER_AUTH_URL`.
+
+After the first staging deploy, sign up at that address, then make yourself
+the first admin from the web service's **Shell**:
+`node apps/api/dist/cli.mjs grant-admin <your email>`.
 
 `GET /health` answers `{"ok":true}` once the database is reachable.

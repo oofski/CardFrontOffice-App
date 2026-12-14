@@ -1,0 +1,90 @@
+# Render Blueprint for Card Front Office: PRODUCTION (not created yet).
+#
+# Kept apart from render.yaml so applying the staging Blueprint does not also
+# create production. When the owner decides to open production, create a new
+# Blueprint in Render pointing at this file (Blueprint path:
+# deploy/render.production.yaml).
+#
+# Production NEVER deploys on a push (autoDeployTrigger "off"). It is released
+# deliberately, by its deploy hook, from the admin console's Release button.
+#
+# Needs real mail (Postmark) and real files (Cloudflare R2): both paid, both
+# asked for when applied (`sync: false`), neither chosen yet.
+#
+# COST: two "starter" services and a "basic-256mb" database.
+
+envVarGroups:
+  - name: cfo-production-secrets
+    envVars:
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+databases:
+  - name: cfo-production-db
+    plan: basic-256mb
+    region: ohio
+    postgresMajorVersion: "16"
+    databaseName: cfo
+    user: cfo_owner
+    ipAllowList: []
+services:
+  - type: web
+    name: cfo-production-web
+    runtime: node
+    plan: starter
+    region: ohio
+    # Production is never deployed by a push. Released by its deploy hook.
+    autoDeployTrigger: "off"
+    buildCommand: corepack enable pnpm && pnpm install --frozen-lockfile && pnpm build
+    preDeployCommand: node packages/db/dist/migrate.mjs
+    startCommand: node apps/api/dist/server.mjs
+    healthCheckPath: /health
+    domains:
+      - app.cardfrontoffice.com
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase: { name: cfo-production-db, property: connectionString }
+      - fromGroup: cfo-production-secrets
+      - key: BETTER_AUTH_URL
+        value: https://app.cardfrontoffice.com
+      # Production needs real mail (Postmark) and real files (Cloudflare
+      # R2). Both are paid services: not chosen yet, asked for at apply.
+      - key: MAIL_ADAPTER
+        value: postmark
+      - key: POSTMARK_SERVER_TOKEN
+        sync: false
+      - key: STORAGE_ADAPTER
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        value: cfo-production
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+  - type: worker
+    name: cfo-production-worker
+    runtime: node
+    plan: starter
+    region: ohio
+    autoDeployTrigger: "off"
+    buildCommand: corepack enable pnpm && pnpm install --frozen-lockfile && pnpm build
+    startCommand: node apps/worker/dist/index.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase: { name: cfo-production-db, property: connectionString }
+      - fromGroup: cfo-production-secrets

@@ -129,7 +129,8 @@ and they must all pass.
 - Never commit secrets. `.env` is gitignored; `.env.example` holds only local
   defaults. Staging and production secrets live in Render (generated or
   entered at apply time, `sync: false`). Grep the diff before each commit.
-- Staging deploys on every push to the default branch. **Production never
-  deploys on a push** (`autoDeployTrigger: "off"` in `render.yaml`).
+- `render.yaml` creates staging only; it deploys on every push. Production
+  lives in `deploy/render.production.yaml`, a separate Blueprint, and **never
+  deploys on a push** (`autoDeployTrigger: "off"`).
 - Ask the owner before adding any paid service (Render plans, Postmark, R2,
   anything else).
