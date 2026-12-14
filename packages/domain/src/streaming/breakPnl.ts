@@ -36,6 +36,8 @@ export type StreamBreakCostSource = 'recorded' | 'derived' | 'unknown'
 export interface StreamBreakRow {
   breakNumber: number | null
   label: string
+  /** The listing title of the break's first sale. */
+  title: string
   saleCount: number
   netCents: number
   grossCents: number
@@ -218,6 +220,7 @@ export function streamSplitByBreak(sales: readonly StreamBreakSale[], costs: rea
     rows.push({
       breakNumber: key,
       label: streamBreakLabel(key),
+      title,
       saleCount: fees.saleCount,
       netCents: fees.netCents,
       grossCents: fees.grossCents,
