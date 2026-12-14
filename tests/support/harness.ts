@@ -20,8 +20,12 @@ export interface TestApp {
 }
 
 /** The real app, connected as app_user to the test database, with an in-memory mailbox and file store. */
-export async function createTestApp(): Promise<TestApp> {
-  const config = loadConfig({ NODE_ENV: 'test', BETTER_AUTH_URL: BASE_URL, STORAGE_ADAPTER: 'memory', MAIL_ADAPTER: 'dev' } as NodeJS.ProcessEnv)
+export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
+  // Two-step is required in tests unless a test turns it off, as production requires it.
+  // An empty value in env removes the setting, to test the default.
+  const merged: Record<string, string> = { NODE_ENV: 'test', BETTER_AUTH_URL: BASE_URL, STORAGE_ADAPTER: 'memory', MAIL_ADAPTER: 'dev', REQUIRE_TWO_FACTOR: 'true', ...env }
+  for (const k of Object.keys(merged)) if (merged[k] === '') delete merged[k]
+  const config = loadConfig(merged as NodeJS.ProcessEnv)
   const pool = createPool(testAppUrl(), 5)
   const db = createDb(pool)
   const mailbox = new DevMailbox({ log: false })

@@ -99,7 +99,7 @@ const flagBody = z.object({
   note: z.string().max(500).nullable().optional()
 })
 
-export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: Auth; mailer: Mailer; baseURL: string; appEnv: string; platformTimeZone: string }): void {
+export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: Auth; mailer: Mailer; baseURL: string; appEnv: string; platformTimeZone: string; requireTwoFactor: boolean }): void {
   const { db } = deps
   const admin = (req: Parameters<typeof requirePlatformAdmin>[1]) => requirePlatformAdmin(deps, req)
 
@@ -108,6 +108,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: { db: Db; auth: 
     return {
       me: { id: s.user.id, name: s.user.name },
       environment: deps.appEnv,
+      requireTwoFactor: deps.requireTwoFactor,
       plans: PLAN_KEYS.map((k) => PLANS[k]),
       addOns: ADD_ON_KEYS,
       features: FEATURE_KEYS.map((k) => ({ key: k, label: FEATURES[k].label, module: FEATURES[k].module })),

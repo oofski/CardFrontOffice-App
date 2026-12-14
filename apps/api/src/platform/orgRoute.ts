@@ -17,7 +17,8 @@ import { readSession, type SessionUser } from './session'
  *   2. Which workspace: the :orgSlug in the URL.
  *   3. Are they a member? If not, 404, exactly as if the workspace did not exist.
  *      A support-access visit only ever reaches the one workspace it was opened for.
- *   4. Owners without two-step verification are stopped (code two_factor_required).
+ *   4. Owners without two-step verification are stopped (code two_factor_required),
+ *      where the deployment requires two-step (always in production).
  *   5. What the plan allows (feature), then what the role allows (permission).
  *   6. withOrg(orgId, userId, ...) and the handler, inside that transaction.
  *
@@ -56,6 +57,8 @@ export interface OrgRouteDeps {
   db: Db
   auth: Auth
   production: boolean
+  /** Owners must have two-step on. config.requireTwoFactor; always true in production. */
+  requireTwoFactor: boolean
 }
 
 export interface OrgRouteOptions<P = unknown> {
@@ -118,7 +121,7 @@ export function createOrgRouter(app: FastifyInstance, deps: OrgRouteDeps) {
     if (!member) throw notFound('That workspace')
 
     const impersonatorId = session.support?.adminUserId ?? null
-    const needsTwoFactor = member.role === 'owner' && !session.user.twoFactorEnabled && !impersonatorId
+    const needsTwoFactor = deps.requireTwoFactor && member.role === 'owner' && !session.user.twoFactorEnabled && !impersonatorId
     if (needsTwoFactor && !opts.allowWithoutTwoFactor) {
       throw forbidden('Workspace owners need two-step verification. Set it up to continue.', 'two_factor_required')
     }

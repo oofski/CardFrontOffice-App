@@ -28,3 +28,18 @@ describe('loadConfig: the public address', () => {
     expect(() => loadConfig({ ...prod, APP_ENV: 'staging' })).not.toThrow()
   })
 })
+
+describe('loadConfig: is two-step required?', () => {
+  const prod = { NODE_ENV: 'production', APP_ENV: 'production', STORAGE_ADAPTER: 'memory', BETTER_AUTH_SECRET: 'x'.repeat(40), RESEND_API_KEY: 're_test' }
+
+  it('is required in production and cannot be turned off there', () => {
+    expect(loadConfig(prod).requireTwoFactor).toBe(true)
+    expect(() => loadConfig({ ...prod, REQUIRE_TWO_FACTOR: 'false' })).toThrow(/refused in production/)
+  })
+
+  it('is optional on staging and locally unless switched on', () => {
+    expect(loadConfig({ ...prod, APP_ENV: 'staging' }).requireTwoFactor).toBe(false)
+    expect(loadConfig({}).requireTwoFactor).toBe(false)
+    expect(loadConfig({ APP_ENV: 'staging', REQUIRE_TWO_FACTOR: 'true' }).requireTwoFactor).toBe(true)
+  })
+})

@@ -9,6 +9,8 @@ import { TwoFactorSetup } from '../TwoFactorSetup'
 export interface AdminOverview {
   me: { id: string; name: string }
   environment: string
+  /** False on staging and local: admins and owners may skip two-step. Always true in production. */
+  requireTwoFactor: boolean
   plans: Array<{ key: string; label: string; blurb: string }>
   addOns: string[]
   features: Array<{ key: string; label: string; module: string }>
@@ -60,6 +62,7 @@ export function AdminShell() {
       <header className="admin-bar">
         <strong>Card Front Office · Admin</strong>
         <Badge tone={overview.data.environment === 'production' ? 'danger' : 'warning'}>{overview.data.environment}</Badge>
+        {!overview.data.requireTwoFactor ? <Badge tone="warning">two-step optional</Badge> : null}
         <nav className="admin-nav">
           <Link to="/admin" activeOptions={{ exact: true }}>
             Dashboard

@@ -84,14 +84,16 @@ export async function requireSession(deps: { auth: Auth; db: Db }, req: FastifyR
 }
 
 /**
- * Platform admins only: user.role = 'admin', two-step on, and not inside a
- * support-access visit. Anyone else gets a 404, as if /admin did not exist.
+ * Platform admins only: user.role = 'admin', two-step on (unless the
+ * deployment has made it optional: config.requireTwoFactor, never in
+ * production), and not inside a support-access visit. Anyone else gets a 404,
+ * as if /admin did not exist. Left unset, two-step is required.
  */
-export async function requirePlatformAdmin(deps: { auth: Auth; db: Db }, req: FastifyRequest): Promise<RequestSession> {
+export async function requirePlatformAdmin(deps: { auth: Auth; db: Db; requireTwoFactor?: boolean }, req: FastifyRequest): Promise<RequestSession> {
   const s = await readSession(deps, req)
   if (!s || s.user.role !== 'admin') throw notFound('That page')
   if (s.support) throw forbidden('End support access before using the admin console.', 'in_support_access')
-  if (!s.user.twoFactorEnabled) {
+  if (deps.requireTwoFactor !== false && !s.user.twoFactorEnabled) {
     throw forbidden('Turn on two-step verification to use the admin console.', 'admin_two_factor_required')
   }
   return s

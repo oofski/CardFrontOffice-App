@@ -36,6 +36,7 @@ export interface CrmDeps {
   auth: Auth
   /** The console's "today": follow-ups fall due on calendar days in this zone. */
   platformTimeZone: string
+  requireTwoFactor?: boolean
 }
 
 const DAY = 86400_000

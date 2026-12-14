@@ -44,6 +44,8 @@ async function main(): Promise<void> {
       ...process.env,
       NODE_ENV: 'development',
       APP_ENV: 'local',
+      // The browser tests walk the required two-step setup, as production has it.
+      REQUIRE_TWO_FACTOR: 'true',
       PORT,
       HOST: '127.0.0.1',
       APP_DATABASE_URL: appUrl,

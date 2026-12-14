@@ -34,7 +34,7 @@ const startBody = z.object({
   reason: z.string().trim().min(10, 'Say why you need access, in a sentence').max(500)
 })
 
-export function registerSupportStart(app: FastifyInstance, deps: { db: Db; auth: Auth }): void {
+export function registerSupportStart(app: FastifyInstance, deps: { db: Db; auth: Auth; requireTwoFactor?: boolean }): void {
   const { db } = deps
 
   app.post<{ Params: { orgId: string } }>('/api/admin/workspaces/:orgId/support', async (req, reply) => {
