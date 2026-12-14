@@ -188,6 +188,59 @@ export const invitations = pgTable(
   (t) => [index('invitations_org_idx').on(t.organizationId), index('invitations_email_idx').on(t.email)]
 )
 
+// ---------------------------------------------------------------- the roles editor
+
+/**
+ * The roles editor (Team and up): this workspace's changes to what a role can
+ * do, stored as differences from the default lists in @cfo/entitlements. One
+ * row per role and permission: granted = the role has it here although the
+ * default does not; not granted = the default has it and this workspace took
+ * it away. The Owner role never has rows. On a plan without the roles editor
+ * the rows are kept and ignored. Read and written only by the workspace
+ * middleware (orgRoute) and the roles routes, always naming the workspace.
+ */
+export const rolePermissionChanges = pgTable(
+  'role_permission_changes',
+  {
+    id: id(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    /** A role key (packages/entitlements ROLE_KEYS), never 'owner'. */
+    role: text('role').notNull(),
+    /** A permission key (packages/entitlements PERMISSIONS). */
+    permission: text('permission').notNull(),
+    granted: boolean('granted').notNull(),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    updatedAt: updatedAt()
+  },
+  (t) => [uniqueIndex('role_permission_changes_org_role_perm_uq').on(t.orgId, t.role, t.permission)]
+)
+
+/**
+ * Extra permissions given to one person on top of their role (Team and up).
+ * Additive only: a row can give, never take away. Goes with the membership.
+ */
+export const memberPermissions = pgTable(
+  'member_permissions',
+  {
+    id: id(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => members.id, { onDelete: 'cascade' }),
+    permission: text('permission').notNull(),
+    grantedBy: uuid('granted_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt()
+  },
+  (t) => [
+    uniqueIndex('member_permissions_org_member_perm_uq').on(t.orgId, t.memberId, t.permission),
+    index('member_permissions_member_idx').on(t.memberId)
+  ]
+)
+
 // ---------------------------------------------------------------- billing & entitlements
 
 /**
@@ -433,5 +486,7 @@ export const PLATFORM_TABLES = [
   'client_activities',
   'client_tasks',
   'platform_daily_stats',
-  'platform_errors'
+  'platform_errors',
+  'role_permission_changes',
+  'member_permissions'
 ] as const

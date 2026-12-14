@@ -6,6 +6,7 @@ import type { Mailer } from '../../mail'
 import { inviteEmail } from '../../mail/templates'
 import type { OrgCtx, OrgRouter } from '../../platform/orgRoute'
 import { badRequest, conflict, forbidden, notFound } from '../../platform/errors'
+import { loadExtras } from '../../platform/permissionEdits'
 import { parse, uuidOrNil } from '../../platform/validate'
 
 /**
@@ -51,8 +52,15 @@ export function registerMemberRoutes(r: OrgRouter, deps: { mailer: Mailer; baseU
         .where(eq(members.organizationId, ctx.org.id))
         .orderBy(users.name)
       const used = await seatsInUse(ctx)
+      const extras = await loadExtras(ctx.tx, ctx.org.id)
       return {
-        members: rows.map((m) => ({ ...m, roleLabel: isRoleKey(m.role) ? ROLES[m.role].label : m.role, twoFactorEnabled: !!m.twoFactorEnabled })),
+        members: rows.map((m) => ({
+          ...m,
+          roleLabel: isRoleKey(m.role) ? ROLES[m.role].label : m.role,
+          twoFactorEnabled: !!m.twoFactorEnabled,
+          // Extra permissions on top of the role (roles editor); kept but switched off on a plan without it.
+          extras: extras.get(m.id) ?? []
+        })),
         seats: { used, limit: limit(ctx.entitlements, 'users') },
         assignableRoles: assignableRoles(ctx.member.role)
       }
