@@ -178,7 +178,7 @@ describe('schema', () => {
   })
 
   it('knows every business table', () => {
-    expect([...BUSINESS_TABLES].sort()).toEqual(['counters', 'notes'])
+    expect([...BUSINESS_TABLES].sort()).toEqual(['counters', 'history_activity_days', 'home_brief_seen', 'home_recurring_tasks', 'home_reminders', 'home_todos', 'notes'])
   })
 })
 

@@ -16,6 +16,7 @@ import { registerWorkspaceRoutes } from './routes/workspaces'
 import { registerContextRoutes } from './routes/org/context'
 import { registerSettingsRoutes } from './routes/org/settings'
 import { registerMemberRoutes } from './routes/org/members'
+import { registerHistoryRoutes } from './routes/org/history'
 import { registerAdminRoutes } from './routes/admin'
 import { registerSystemRoutes } from './routes/system'
 import { registerModuleRoutes } from './modules'
@@ -95,6 +96,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerContextRoutes(org)
   registerSettingsRoutes(org, { storage: deps.storage })
   registerMemberRoutes(org, { mailer: deps.mailer, baseURL: config.BETTER_AUTH_URL })
+  registerHistoryRoutes(org)
   registerModuleRoutes(org, { storage: deps.storage })
   app.decorate('orgRoutes', org.registry)
 
