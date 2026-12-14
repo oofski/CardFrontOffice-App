@@ -169,8 +169,9 @@ paid mail or file service: email goes to the admin Outbox and files are kept
 in memory, until Postmark and Cloudflare R2 are approved.
 
 To try staging: in Render choose **New → Blueprint**, connect this
-repository and its branch, and enter the web service's address (for example
-`https://cfo-staging-web.onrender.com`) when asked for `BETTER_AUTH_URL`.
+repository and its branch, and apply. Nothing needs typing in: secrets are
+generated, and the app uses the address Render gives the web service until
+`BETTER_AUTH_URL` is set to a custom domain.
 
 After the first staging deploy, sign up at that address, then make yourself
 the first admin from the web service's **Shell**:

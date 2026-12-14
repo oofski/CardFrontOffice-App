@@ -37,7 +37,11 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env)
+  // On Render, a web service is told its own public address (for example
+  // https://cfo-staging-web.onrender.com). Use it until a custom domain is set
+  // in BETTER_AUTH_URL, so a new staging needs nothing typed in to sign people in.
+  const withDefaults = { ...env, BETTER_AUTH_URL: env.BETTER_AUTH_URL || env.RENDER_EXTERNAL_URL || undefined }
+  const parsed = schema.safeParse(withDefaults)
   if (!parsed.success) {
     throw new Error('Bad configuration: ' + parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '))
   }
