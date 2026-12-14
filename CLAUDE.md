@@ -127,6 +127,13 @@ Integration and e2e need Postgres 16 (`docker compose up -d postgres`, or a
 local Postgres with an owner role; see README). CI runs all five on every PR
 and they must all pass.
 
+**Render's database owner is not a superuser; yours and CI's are.** A
+migration statement only a superuser may run passes every local run and
+fails on Render. It happened: `alter role app_user nosuperuser ...` broke
+every deploy after the first. `packages/db/test/integration/finalize.test.ts`
+runs the migrations twice as a non-superuser owner; keep migrations and
+`finalize` passing it.
+
 ## Seeds, secrets, deploys
 
 - `pnpm db:seed` and `pnpm db:reset` refuse to run unless `APP_ENV=local`.

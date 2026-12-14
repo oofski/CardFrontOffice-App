@@ -25,7 +25,23 @@ export async function finalize(client: pg.ClientBase, opts: { appPassword?: stri
       )
     }
   } else {
-    await client.query(`alter role app_user login nosuperuser nobypassrls nocreatedb nocreaterole`)
+    // CHECK the role rather than re-asserting it. A non-superuser owner (Render's
+    // database owner is one) may not even mention SUPERUSER or BYPASSRLS in
+    // ALTER ROLE, not even to turn them off, so "alter role ... nosuperuser"
+    // failed every deploy after the first. Reading the flags instead keeps the
+    // guarantee and fails closed: a role that could see past row-level
+    // security stops the deploy.
+    const { rows } = await client.query<RoleFlags>(
+      `select rolsuper, rolbypassrls, rolcreatedb, rolcreaterole, rolcanlogin from pg_roles where rolname = 'app_user'`
+    )
+    const unsafe = unsafeAppRole(rows[0]!)
+    if (unsafe.length) {
+      throw new Error(
+        `Refusing to continue: app_user has ${unsafe.join(', ')}. It must not, or one workspace could see another's rows. ` +
+          'Remove it as a superuser (alter role app_user nosuperuser nobypassrls nocreatedb nocreaterole), then deploy again.'
+      )
+    }
+    if (!rows[0]!.rolcanlogin) await client.query(`alter role app_user login`)
     if (pw) await client.query(`alter role app_user password ${lit(pw)}`)
   }
 
@@ -53,6 +69,24 @@ export async function finalize(client: pg.ClientBase, opts: { appPassword?: stri
   for (const { relname } of rls.rows) {
     await client.query(`alter table public.${ident(relname)} force row level security`)
   }
+}
+
+export interface RoleFlags {
+  rolsuper: boolean
+  rolbypassrls: boolean
+  rolcreatedb: boolean
+  rolcreaterole: boolean
+  rolcanlogin: boolean
+}
+
+/** What app_user must never have. Empty means safe. */
+export function unsafeAppRole(r: RoleFlags): string[] {
+  const out: string[] = []
+  if (r.rolsuper) out.push('SUPERUSER')
+  if (r.rolbypassrls) out.push('BYPASSRLS')
+  if (r.rolcreaterole) out.push('CREATEROLE')
+  if (r.rolcreatedb) out.push('CREATEDB')
+  return out
 }
 
 function ident(name: string): string {
