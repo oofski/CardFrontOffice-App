@@ -100,6 +100,7 @@ export const PERMISSIONS = {
   'corrections.make': { label: 'Correct closed records (owner corrections)', group: 'Selling & money', feature: 'corrections.ownerCorrections' },
   'website.manage': { label: 'Run the website store and its orders', group: 'Selling & money', feature: 'website.store' },
   'pricing.use': { label: 'Look up eBay sold prices', group: 'Selling & money', feature: 'pricing.soldPrices' },
+  'pricing.manage': { label: 'Apply prices and change pricing settings', group: 'Selling & money', feature: 'pricing.soldPrices' },
 
   // People
   'schedule.manage': { label: 'Build the staff schedule', group: 'People', feature: 'people.schedule' },
@@ -147,6 +148,7 @@ const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
     'orders.writeOwn',
     'sellingDesk.use',
     'pricing.use',
+    'pricing.manage',
     'schedule.manage',
     'timeclock.use',
     'messages.use',
@@ -297,7 +299,7 @@ export const MODULE_PERMISSIONS: Record<ModuleKey, readonly PermissionKey[] | nu
   supplier_shops: ['supplierShops.manage'],
   corrections: ['corrections.make'],
   website: ['website.manage'],
-  pricing: ['pricing.use'],
+  pricing: ['pricing.use', 'pricing.manage'],
   notes: ['notes.view']
 }
 
