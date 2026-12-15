@@ -16,10 +16,12 @@
 .pricing .pr-table td { vertical-align: top; }
 .pricing .pr-product strong { display: block; }
 .pricing .pr-stores { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.pricing .pr-stores li { display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+.pricing .pr-stores li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px; align-items: baseline; }
+.pricing .pr-stores { min-width: 210px; }
+.pricing .pr-daily-table td.pr-product { min-width: 220px; }
 .pricing .pr-stores li.off { opacity: 0.55; }
 .pricing .pr-stores .pr-muted { display: inline; }
-.pricing .pr-store-name { color: var(--text-2); min-width: 88px; }
+.pricing .pr-store-name { color: var(--text-2); }
 .pricing .pr-stale { text-decoration: line-through; color: var(--text-4); }
 .pricing .pr-suggest { display: grid; gap: 2px; margin-bottom: 6px; }
 .pricing .pr-applied { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--brand-700); font-size: var(--fs-sm); margin: 4px 0; }
@@ -60,7 +62,10 @@
   .pricing .pr-table tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
   .pricing .pr-table td { border: 0; padding: 4px 14px; text-align: left; }
   .pricing .pr-table td[data-label]:not([data-label=''])::before { content: attr(data-label); display: block; font-size: var(--fs-caption); color: var(--text-3); }
-  .pricing .pr-table td.pr-product::before { display: none; }
+  .pricing .pr-table td.pr-product[data-label]::before { display: none; }
+  .pricing .pr-daily-table tr { display: grid; grid-template-columns: 1fr 1fr; }
+  .pricing .pr-daily-table td { width: auto; }
+  .pricing .pr-daily-table td.pr-product { grid-column: 1 / -1; min-width: 0; }
   .pricing .pr-table td.num { text-align: left; }
   .pricing .pr-bid { justify-content: flex-start; }
   .pricing .pr-search { max-width: none; flex: 1 1 100%; }

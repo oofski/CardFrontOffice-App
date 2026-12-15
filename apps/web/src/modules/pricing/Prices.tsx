@@ -263,7 +263,7 @@ function PriceRow({ row, data, onDone }: { row: PricingRow; data: PricingPageDat
         ) : (
           <span className="pr-muted">Not scanned yet</span>
         )}
-        {ebay.suggestion && ebay.suggestion.rule !== 'no_market' && <SuggestionCell s={ebay.suggestion} channel="ebay" />}
+        {ebay.suggestion && ebay.suggestion.rule !== 'no_market' && ebay.suggestion.rule !== 'no_cost' && <SuggestionCell s={ebay.suggestion} channel="ebay" />}
         {ebay.applied && (
           <span className="pr-applied">
             Applied: {money(ebay.applied.priceCents)}
