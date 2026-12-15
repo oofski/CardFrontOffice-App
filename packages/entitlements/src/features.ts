@@ -43,6 +43,7 @@ export const MODULE_KEYS = [
   'sales',
   'quickbooks',
   'finance',
+  'reports',
   'team',
   'people',
   'history',
@@ -77,6 +78,7 @@ export const MODULES: Record<ModuleKey, ModuleInfo> = {
   sales: { key: 'sales', label: 'Sales orders', path: 'sales', order: 50, phase: 4, description: 'Sales orders, invoices, payments and terms, drop-ship and consignment tracking.' },
   quickbooks: { key: 'quickbooks', label: 'QuickBooks', path: 'quickbooks', order: 60, phase: 6, description: 'Invoices and payments land in QuickBooks Online without retyping.' },
   finance: { key: 'finance', label: 'Finance', path: 'finance', order: 70, phase: 2, description: 'The streaming P&L on every plan; the complete P&L and month close from Solo.' },
+  reports: { key: 'reports', label: 'Reports', path: 'reports', order: 75, phase: 7, description: 'What sold, what was bought and what streamed, by period, product and customer, and how the team performs.' },
   team: { key: 'team', label: 'Selling desk', path: 'team', order: 80, phase: 6, description: 'Stock holds, handoffs between reps, a rep on every order and crew on every show.' },
   people: { key: 'people', label: 'People', path: 'people', order: 90, phase: 6, description: 'Roles, the schedule, a time clock on the phone, payroll export and team messages.' },
   history: { key: 'history', label: 'History', path: 'history', order: 100, phase: 6, description: 'Who did what and when, across the whole workspace, and phone sign-in approval.' },
@@ -151,6 +153,10 @@ export const FEATURES = {
   'finance.streamingPnl': { module: 'finance', label: 'Streaming P&L', plans: ALL },
   'finance.completePnl': { module: 'finance', label: 'Complete P&L', plans: SOLO_UP },
   'finance.monthClose': { module: 'finance', label: 'Month close', plans: SOLO_UP },
+
+  // Reports
+  'reports.business': { module: 'reports', label: 'Sales, purchase and streaming reports', plans: SOLO_UP },
+  'reports.performance': { module: 'reports', label: 'Staff performance', plans: TEAM_UP },
 
   // Team (selling desk)
   'team.sellingDesk': { module: 'team', label: 'Selling desk with stock holds', plans: TEAM_UP },

@@ -9,6 +9,7 @@ import PurchasingModule, { ready as purchasingReady } from './purchasing'
 import SalesModule, { ready as salesReady } from './sales'
 import QuickbooksModule, { ready as quickbooksReady } from './quickbooks'
 import FinanceModule, { ready as financeReady } from './finance'
+import ReportsModule, { ready as reportsReady } from './reports'
 import TeamModule, { ready as teamReady } from './team'
 import PeopleModule, { ready as peopleReady } from './people'
 import HistoryModule, { ready as historyReady } from './history'
@@ -33,6 +34,7 @@ export const MODULE_SCREENS: Partial<Record<ModuleKey, ModuleScreen>> = {
   sales: { Screen: SalesModule, ready: salesReady },
   quickbooks: { Screen: QuickbooksModule, ready: quickbooksReady },
   finance: { Screen: FinanceModule, ready: financeReady },
+  reports: { Screen: ReportsModule, ready: reportsReady },
   team: { Screen: TeamModule, ready: teamReady },
   people: { Screen: PeopleModule, ready: peopleReady },
   history: { Screen: HistoryModule, ready: historyReady },

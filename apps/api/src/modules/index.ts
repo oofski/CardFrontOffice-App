@@ -10,6 +10,7 @@ import { registerPurchasingRoutes } from './purchasing/routes'
 import { registerSalesRoutes } from './sales/routes'
 import { registerQuickbooksRoutes } from './quickbooks/routes'
 import { registerFinanceRoutes } from './finance/routes'
+import { registerReportsRoutes } from './reports/routes'
 import { registerTeamRoutes } from './team/routes'
 import { registerPeopleRoutes } from './people/routes'
 import { registerHistoryRoutes } from './history/routes'
@@ -38,6 +39,7 @@ export function registerModuleRoutes(r: OrgRouter, deps: ModuleDeps): void {
   registerSalesRoutes(r, deps)
   registerQuickbooksRoutes(r, deps)
   registerFinanceRoutes(r, deps)
+  registerReportsRoutes(r, deps)
   registerTeamRoutes(r, deps)
   registerPeopleRoutes(r, deps)
   registerHistoryRoutes(r, deps)

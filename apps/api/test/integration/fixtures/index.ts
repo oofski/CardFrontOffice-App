@@ -6,6 +6,7 @@ import { salesFixture } from './sales'
 import { streamingFixture } from './streaming'
 import { shippingFixture } from './shipping'
 import { financeFixture } from './finance'
+import { reportsFixture } from './reports'
 import { teamFixture } from './team'
 import { peopleFixture } from './people'
 import { historyFixture } from './history'
@@ -25,6 +26,7 @@ export const MODULE_FIXTURES: ModuleFixture[] = [
   streamingFixture,
   shippingFixture,
   financeFixture,
+  reportsFixture,
   teamFixture,
   peopleFixture,
   historyFixture,

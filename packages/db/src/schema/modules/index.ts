@@ -21,6 +21,8 @@ export * from './quickbooks'
 import { QUICKBOOKS_TABLES } from './quickbooks'
 export * from './finance'
 import { FINANCE_TABLES } from './finance'
+export * from './reports'
+import { REPORTS_TABLES } from './reports'
 export * from './team'
 import { TEAM_TABLES } from './team'
 export * from './people'
@@ -37,4 +39,4 @@ export * from './pricing'
 import { PRICING_TABLES } from './pricing'
 
 /** Every module table, in module order. */
-export const MODULE_TABLES = [...HOME_TABLES, ...STREAMING_TABLES, ...SHIPPING_TABLES, ...CONTACTS_TABLES, ...INVENTORY_TABLES, ...PURCHASING_TABLES, ...SALES_TABLES, ...QUICKBOOKS_TABLES, ...FINANCE_TABLES, ...TEAM_TABLES, ...PEOPLE_TABLES, ...HISTORY_TABLES, ...SUPPLIER_SHOPS_TABLES, ...CORRECTIONS_TABLES, ...WEBSITE_TABLES, ...PRICING_TABLES] as const
+export const MODULE_TABLES = [...HOME_TABLES, ...STREAMING_TABLES, ...SHIPPING_TABLES, ...CONTACTS_TABLES, ...INVENTORY_TABLES, ...PURCHASING_TABLES, ...SALES_TABLES, ...QUICKBOOKS_TABLES, ...FINANCE_TABLES, ...REPORTS_TABLES, ...TEAM_TABLES, ...PEOPLE_TABLES, ...HISTORY_TABLES, ...SUPPLIER_SHOPS_TABLES, ...CORRECTIONS_TABLES, ...WEBSITE_TABLES, ...PRICING_TABLES] as const
