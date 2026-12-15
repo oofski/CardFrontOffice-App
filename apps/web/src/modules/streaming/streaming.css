@@ -55,6 +55,7 @@
 
 /* Tables become cards on a phone: each cell says what it is. */
 @media (max-width: 640px) {
+  .st-stack { grid-template-columns: 1fr; }
   .st-cards thead { display: none; }
   .st-cards, .st-cards tbody, .st-cards tr, .st-cards td { display: block; width: 100%; }
   .st-cards tr { border-bottom: 1px solid var(--border); padding: 8px 12px; }

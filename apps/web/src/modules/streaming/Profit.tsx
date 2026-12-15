@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, STREAM_STATEMENT_LINES, type StreamDayFigures } from '@cfo/domain'
 import { Button, Card, CenterLoader, Empty, Field, Input, Notice } from '@cfo/ui'
@@ -16,6 +16,7 @@ export function ProfitTab() {
   const [from, setFrom] = useState<string | null>(null)
   const [to, setTo] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const fid = useId()
   const rangeTo = to ?? today
   const rangeFrom = from ?? (today ? addDays(today, -30) : '')
   const q = useQuery({
@@ -30,11 +31,11 @@ export function ProfitTab() {
   return (
     <div className="stack">
       <div className="st-times st-range">
-        <Field label="From">
-          <Input type="date" value={rangeFrom} onChange={(e) => setFrom(e.target.value)} />
+        <Field label="From" htmlFor={`${fid}f`}>
+          <Input id={`${fid}f`} type="date" value={rangeFrom} onChange={(e) => setFrom(e.target.value)} />
         </Field>
-        <Field label="To">
-          <Input type="date" value={rangeTo} onChange={(e) => setTo(e.target.value)} />
+        <Field label="To" htmlFor={`${fid}t`}>
+          <Input id={`${fid}t`} type="date" value={rangeTo} onChange={(e) => setTo(e.target.value)} />
         </Field>
         <a className="btn btn-secondary st-csv" href={url(`/profit/breaks.csv?from=${rangeFrom}&to=${rangeTo}`)} download>
           Breaks CSV

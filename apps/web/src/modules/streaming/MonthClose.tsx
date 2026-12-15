@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { STREAM_MONTH_FIGURE_LABELS, type StreamMonthFigures } from '@cfo/domain'
 import { Badge, Button, Card, CenterLoader, Field, Input, Modal, Notice } from '@cfo/ui'
@@ -25,6 +25,7 @@ export function MonthClose() {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fid = useId()
   const current = month ?? (overview.data ? lastMonth(overview.data.today) : null)
   const q = useQuery({ queryKey: ['streaming', 'month', current], queryFn: () => api.get<MonthCloseResponse>(url(`/month-closes?month=${current}`)), enabled: !!current })
 
@@ -51,8 +52,8 @@ export function MonthClose() {
   return (
     <div className="stack">
       <div className="st-times st-range">
-        <Field label="Month">
-          <Input type="month" value={current} onChange={(e) => setMonth(e.target.value)} />
+        <Field label="Month" htmlFor={`${fid}m`}>
+          <Input id={`${fid}m`} type="month" value={current} onChange={(e) => setMonth(e.target.value)} />
         </Field>
       </div>
       <Card
@@ -155,8 +156,8 @@ export function MonthClose() {
             </>
           }
         >
-          <Field label="Why">
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+          <Field label="Why" htmlFor={`${fid}w`}>
+            <Input id={`${fid}w`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
           </Field>
           {error ? <Notice tone="error">{error}</Notice> : null}
         </Modal>

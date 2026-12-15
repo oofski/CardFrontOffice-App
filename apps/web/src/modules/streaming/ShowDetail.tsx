@@ -291,7 +291,7 @@ function AddItemForm({ showId, hasCatalog, canGiveaways, canCost }: { showId: st
           )}
         </div>
         {hasCatalog ? (
-          <div className="st-times">
+          <div className="st-times st-stack">
             <Field label="Cost">
               <Select value={costFrom} onChange={(e) => setCostFrom(e.target.value as 'stock' | 'price')}>
                 <option value="stock">Take it off the shelf (real cost)</option>

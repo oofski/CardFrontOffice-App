@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { streamFormatDuration } from '@cfo/domain'
 import { Badge, Button, Card, CenterLoader, Checkbox, Empty, Field, Input, Modal, Notice, Textarea } from '@cfo/ui'
 import { api, errorMessage } from '../../lib/api'
+import { useWorkspace } from '../../lib/session'
 import { formatDay, formatTime } from '../../lib/format'
 import { SubLink } from '../kit'
 import { money, useOverview, useRefreshStreaming, useStreamAccess, useStreamApi, type Planned, type Show } from './api'
@@ -44,7 +46,7 @@ export function ShowsTab() {
       ) : null}
       <Card title="Shows" flush>
         {list.length === 0 ? (
-          <Empty title="No shows yet">Press Go live when a show starts, or log one that already happened.</Empty>
+          <Empty title="No shows in the last two months">Press Go live when a show starts, or log one that already happened. Older shows are on the calendar.</Empty>
         ) : (
           <table className="table st-cards">
             <thead>
@@ -174,6 +176,9 @@ export function ShowFormModal({ onClose, today, canCrew, show, startLocal, endLo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const live = show?.status === 'live'
+  const fid = useId()
+  const ws = useWorkspace()
+  const navigate = useNavigate()
   const save = async () => {
     setBusy(true)
     setError(null)
@@ -182,9 +187,11 @@ export function ShowFormModal({ onClose, today, canCrew, show, startLocal, endLo
       if (!live) body.end = end
       if (canCrew) body.crew = crew
       if (show) await api.patch(url(`/shows/${show.id}`), body)
-      else await api.post(url('/shows'), body)
+      const made = show ? null : await api.post<Show>(url('/shows'), body)
       await refresh()
       onClose()
+      // A show logged afterwards may be older than the list; open it.
+      if (made) void navigate({ to: '/$orgSlug/$module/$', params: { orgSlug: ws.org.slug, module: 'streaming', _splat: `shows/${made.id}` } })
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -207,24 +214,24 @@ export function ShowFormModal({ onClose, today, canCrew, show, startLocal, endLo
       }
     >
       <div className="stack">
-        <Field label="Title" hint="Left blank, the show is named after its day.">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        <Field label="Title" hint="Left blank, the show is named after its day." htmlFor={`${fid}t`}>
+          <Input id={`${fid}t`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
         </Field>
         <div className="st-times">
-          <Field label="Day">
-            <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          <Field label="Day" htmlFor={`${fid}d`}>
+            <Input id={`${fid}d`} type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           </Field>
-          <Field label="Started">
-            <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          <Field label="Started" htmlFor={`${fid}s`}>
+            <Input id={`${fid}s`} type="time" value={start} onChange={(e) => setStart(e.target.value)} />
           </Field>
           {!live ? (
-            <Field label="Ended" hint="Before the start means after midnight.">
-              <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+            <Field label="Ended" hint="Before the start means after midnight." htmlFor={`${fid}e`}>
+              <Input id={`${fid}e`} type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
             </Field>
           ) : null}
         </div>
-        <Field label="Note">
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} />
+        <Field label="Note" htmlFor={`${fid}n`}>
+          <Textarea id={`${fid}n`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} />
         </Field>
         {canCrew ? <CrewPicker value={crew} onChange={setCrew} /> : null}
         {error ? <Notice tone="error">{error}</Notice> : null}
@@ -242,6 +249,7 @@ function PlanModal({ onClose, today }: { onClose: () => void; today: string }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fid = useId()
   const save = async () => {
     setBusy(true)
     setError(null)
@@ -271,19 +279,19 @@ function PlanModal({ onClose, today }: { onClose: () => void; today: string }) {
       }
     >
       <div className="stack">
-        <Field label="Title">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+        <Field label="Title" htmlFor={`${fid}t`}>
+          <Input id={`${fid}t`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
         </Field>
         <div className="st-times">
-          <Field label="Day">
-            <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          <Field label="Day" htmlFor={`${fid}d`}>
+            <Input id={`${fid}d`} type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           </Field>
-          <Field label="Starts at">
-            <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          <Field label="Starts at" htmlFor={`${fid}s`}>
+            <Input id={`${fid}s`} type="time" value={start} onChange={(e) => setStart(e.target.value)} />
           </Field>
         </div>
-        <Field label="Note">
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} />
+        <Field label="Note" htmlFor={`${fid}n`}>
+          <Textarea id={`${fid}n`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} />
         </Field>
         {error ? <Notice tone="error">{error}</Notice> : null}
       </div>
