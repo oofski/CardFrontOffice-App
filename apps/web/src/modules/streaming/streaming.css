@@ -1,0 +1,71 @@
+/* Streaming module. Colours only from the shared variables. */
+.st-page .st-body { margin-top: 12px; }
+.st-pad { padding: 8px 16px; }
+.st-actions { flex-wrap: wrap; }
+.st-crumbs a { color: var(--text-3); font-size: var(--fs-sm); }
+
+.st-live {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 12px;
+  border: 1px solid var(--danger-line); background: var(--danger-bg); border-radius: var(--radius);
+}
+.st-live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: st-pulse 1.6s ease-in-out infinite; }
+.st-live-title { font-weight: 600; color: var(--text); }
+@keyframes st-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .st-live-dot { animation: none; } }
+
+.st-golive { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.st-golive .input { max-width: 320px; flex: 1 1 200px; }
+
+.st-planned { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.st-planned-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.st-planned-main { display: flex; flex-direction: column; flex: 1 1 220px; }
+
+.st-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
+.st-range { max-width: 640px; }
+.st-csv { align-self: end; text-decoration: none; }
+.st-crew { display: flex; flex-direction: column; gap: 6px; }
+.st-kind { flex-wrap: wrap; }
+.st-upload { flex-wrap: wrap; }
+.st-upload input[type='file'] { max-width: 100%; }
+
+.st-statement dd.num { text-align: right; font-variant-numeric: tabular-nums; }
+.st-statement .st-total { font-weight: 600; border-top: 1px solid var(--border); padding-top: 6px; }
+.st-neg { color: var(--danger-strong); }
+.st-warnings { margin: 6px 0 0; padding-left: 18px; }
+.st-quarantine { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.st-quarantine li { display: flex; flex-direction: column; gap: 2px; }
+.st-quarantine code { font-size: var(--fs-caption); background: var(--surface-3); padding: 4px 6px; border-radius: var(--radius-xs); overflow-wrap: anywhere; }
+.st-statement-card { display: flex; flex-direction: column; gap: 6px; }
+.st-subcell { background: var(--surface-2); padding: 8px !important; }
+.st-cell-action { text-align: right; white-space: nowrap; }
+
+.st-leg { display: grid; grid-template-columns: minmax(200px, 2fr) 90px 120px auto auto; gap: 10px; align-items: end; }
+
+/* Calendar */
+.st-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.st-cal-head { font-size: var(--fs-caption); color: var(--text-3); text-align: center; padding: 4px 0; }
+.st-cal-day { min-height: 84px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px; display: flex; flex-direction: column; gap: 3px; background: var(--surface); min-width: 0; }
+.st-cal-blank { background: transparent; border-color: transparent; }
+.st-cal-today { border-color: var(--brand-500); box-shadow: inset 0 0 0 1px var(--brand-500); }
+.st-cal-num { font-size: var(--fs-caption); color: var(--text-3); }
+.st-cal-chip { display: block; font-size: var(--fs-micro); padding: 2px 5px; border-radius: var(--radius-xs); background: var(--brand-soft); color: var(--brand-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.st-cal-live { background: var(--danger-bg); color: var(--danger-strong); }
+.st-cal-planned { background: var(--surface-3); color: var(--text-2); }
+
+/* Tables become cards on a phone: each cell says what it is. */
+@media (max-width: 640px) {
+  .st-stack { grid-template-columns: 1fr; }
+  .st-cards thead { display: none; }
+  .st-cards, .st-cards tbody, .st-cards tr, .st-cards td { display: block; width: 100%; }
+  .st-cards tr { border-bottom: 1px solid var(--border); padding: 8px 12px; }
+  .st-cards td { border: 0 !important; padding: 3px 0 !important; text-align: left !important; display: flex; justify-content: space-between; gap: 12px; }
+  .st-cards td[data-label]::before { content: attr(data-label); color: var(--text-3); font-size: var(--fs-caption); }
+  .st-cards td.st-card-head { font-weight: 600; display: block; }
+  .st-cards td.st-card-head::before { content: none; }
+  .st-cards td.st-cell-action { justify-content: flex-end; }
+  .st-leg { grid-template-columns: 1fr 1fr; }
+  .st-cal { gap: 2px; }
+  .st-cal-day { min-height: 56px; padding: 2px; }
+  .st-cal-chip { font-size: 9px; padding: 1px 3px; }
+}
