@@ -224,9 +224,11 @@ export function OrderRecord({ orderId }: { orderId: string }) {
             {o.overdue.kind !== 'not-chased' ? (
               <div className="row wrap between so-overdue">
                 <span className="small">{o.overdue.why}</span>
-                <Button size="sm" onClick={() => setDialog('reminder')}>
-                  Payment reminder
-                </Button>
+                {o.overdue.kind === 'overdue' ? (
+                  <Button size="sm" onClick={() => setDialog('reminder')}>
+                    Payment reminder
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </Card>
@@ -744,7 +746,7 @@ function ReminderDialog({ order, onClose }: { order: OrderDetail; onClose: () =>
         <div className="stack">
           {r.data.refusal ? <Notice tone="info">{r.data.refusal}</Notice> : null}
           <p className="small muted">
-            {r.data.why}
+            {r.data.refusal ? '' : r.data.why}
             {r.data.lastRemindedAt ? ` Last reminded ${formatInstant(r.data.lastRemindedAt, ws.org.timeZone)}.` : ''}
           </p>
           <p className="small muted">Emails are sent from your own mail program; this app does not send them.</p>

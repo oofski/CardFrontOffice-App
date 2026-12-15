@@ -100,7 +100,7 @@ export function ConsignmentForm() {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const slug = ws.org.slug
-  const locations = useQuery({ queryKey: ['sales', slug, 'locations'], queryFn: () => api.get<LocationRow[]>(`/api/o/${encodeURIComponent(slug)}/inventory/locations`), retry: false })
+  const locations = useQuery({ queryKey: ['sales', slug, 'locations'], queryFn: () => api.get<{ locations: LocationRow[] }>(`/api/o/${encodeURIComponent(slug)}/inventory/locations`).then((r) => r.locations), retry: false })
   const [who, setWho] = useState<ContactPick | null>(null)
   const [note, setNote] = useState('')
   const [shipping, setShipping] = useState('')

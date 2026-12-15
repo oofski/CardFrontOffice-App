@@ -50,7 +50,7 @@
 .so-table td { vertical-align: top; }
 .so-row-actions { text-align: right; white-space: nowrap; }
 
-.so-timing { margin-top: 12px; }
+.so-timing { margin: 12px 0 14px; }
 .so-lines { display: flex; flex-direction: column; gap: 10px; }
 .so-line { display: grid; grid-template-columns: minmax(180px, 2.2fr) repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
 .so-line .field { margin: 0; }
@@ -81,10 +81,10 @@
   .so-sum, .so-totals { max-width: none; }
   /* Tables become one card per row, each cell labelled. */
   .so-table thead { display: none; }
-  .so-table, .so-table tbody, .so-table tr, .so-table td { display: block; width: 100%; }
+  .table.so-table, .so-table tbody, .so-table tr, .so-table td { display: block; width: 100%; }
   .so-table tr { padding: 10px 14px; border-bottom: 1px solid var(--border); }
-  .so-table td { padding: 2px 0; border: 0; text-align: left; }
-  .so-table td.num { text-align: left; }
-  .so-table td[data-label]:not([data-label=''])::before { content: attr(data-label); display: inline-block; min-width: 84px; color: var(--text-3); font-size: var(--fs-caption); }
+  .table.so-table td, .table.so-table td.num { position: relative; padding: 3px 0 3px 96px; border: 0; text-align: left; min-height: 24px; }
+  .table.so-table td[data-label='']  { padding-left: 0; }
+  .so-table td[data-label]:not([data-label=''])::before { content: attr(data-label); position: absolute; left: 0; top: 4px; width: 88px; color: var(--text-3); font-size: var(--fs-caption); }
   .so-row-actions { text-align: left; }
 }

@@ -84,7 +84,7 @@ export function OrderForm({ orderId }: { orderId?: string }) {
     queryFn: () => api.get<OrderDetail>(salesApi(slug, `/orders/${orderId}`)),
     enabled: !!orderId
   })
-  const locations = useQuery({ queryKey: ['sales', slug, 'locations'], queryFn: () => api.get<LocationRow[]>(`/api/o/${encodeURIComponent(slug)}/inventory/locations`), retry: false })
+  const locations = useQuery({ queryKey: ['sales', slug, 'locations'], queryFn: () => api.get<{ locations: LocationRow[] }>(`/api/o/${encodeURIComponent(slug)}/inventory/locations`).then((r) => r.locations), retry: false })
   const settings = useQuery({ queryKey: ['sales', slug, 'settings'], queryFn: () => api.get<SalesSettings>(salesApi(slug, '/settings')), retry: false })
 
   const [loadedId, setLoadedId] = useState<string | null>(null)
