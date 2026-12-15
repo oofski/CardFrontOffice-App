@@ -1,0 +1,90 @@
+/* Sales orders: board, order record, forms, consignment.
+   Colours only from the variables in packages/ui/src/styles.css. */
+
+.so-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.so-figure { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; }
+.so-figure-value { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.so-filters { gap: 6px; align-items: center; }
+.so-search { flex: 1 1 240px; min-width: 0; max-width: 380px; }
+.so-filter { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 4px 12px; font-size: var(--fs-sm); cursor: pointer; }
+.so-filter:hover { border-color: var(--brand-500); }
+.so-filter.on { background: var(--brand-50); border-color: var(--brand-600); color: var(--brand-800); font-weight: 600; }
+
+.so-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; align-items: start; overflow-x: auto; }
+.so-col { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.so-col h3 { font-size: 14px; font-weight: 650; }
+.so-col-empty { margin: 4px 2px; }
+.so-card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; color: var(--text); text-decoration: none; box-shadow: var(--shadow-sm); }
+.so-card:hover { border-color: var(--brand-500); }
+.so-card-top { gap: 8px; }
+.so-card-who { margin-top: 2px; font-weight: 500; }
+.so-card-items { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.so-next { margin-top: 6px; color: var(--brand-700); }
+
+.so-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.so-chip { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: var(--fs-caption); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); white-space: nowrap; margin-left: 2px; }
+.so-chip-good { background: var(--success-bg); color: var(--success-strong); border-color: var(--success-bg); }
+.so-chip-bad { background: var(--danger-bg); color: var(--danger-strong); border-color: var(--danger-line); }
+.so-chip-warn { background: var(--warning-bg); color: var(--warning-strong); border-color: var(--warning-line); }
+.so-chip-info { background: var(--brand-50); color: var(--brand-800); border-color: var(--brand-soft-2); }
+.so-chip-idle { background: var(--surface-2); color: var(--text-3); }
+
+.so-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.so-title { font-size: 20px; font-weight: 650; }
+.so-actions { gap: 8px; }
+.so-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+.so-sum { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; max-width: 360px; margin-left: auto; }
+.so-list { list-style: none; margin: 0; padding: 0; }
+.so-list li { padding: 8px 0; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+.so-list li:last-child { border-bottom: 0; }
+.so-overdue { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); gap: 8px; }
+.so-address { margin-top: 10px; }
+.so-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.so-facts dt { color: var(--text-3); }
+.so-facts dd { margin: 0; word-break: break-word; }
+.so-moves { margin-top: 12px; gap: 6px; }
+.so-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.so-timeline li { border-left: 2px solid var(--border-strong); padding-left: 10px; }
+.so-table td { vertical-align: top; }
+.so-row-actions { text-align: right; white-space: nowrap; }
+
+.so-timing { margin: 12px 0 14px; }
+.so-lines { display: flex; flex-direction: column; gap: 10px; }
+.so-line { display: grid; grid-template-columns: minmax(180px, 2.2fr) repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.so-line .field { margin: 0; }
+.so-line-item { min-width: 0; }
+.so-line-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.so-add-line { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 12px; }
+.so-add-line > :first-child { flex: 1 1 260px; }
+.so-add-line .field { margin: 0; }
+.so-totals { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; max-width: 420px; margin-left: auto; }
+.so-details { margin-bottom: 12px; }
+.so-details summary { cursor: pointer; color: var(--brand-700); margin-bottom: 8px; }
+.so-check-cell { display: flex; align-items: center; }
+.so-settings { max-width: 560px; }
+
+@media (max-width: 960px) {
+  .so-grid { grid-template-columns: minmax(0, 1fr); }
+  .so-board { grid-template-columns: repeat(4, minmax(240px, 82vw)); scroll-snap-type: x mandatory; }
+  .so-col { scroll-snap-align: start; }
+}
+
+@media (max-width: 640px) {
+  .so-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .so-figure-value { font-size: 17px; }
+  .so-search { max-width: none; flex-basis: 100%; }
+  .so-line { grid-template-columns: 1fr 1fr; }
+  .so-line-item { grid-column: 1 / -1; }
+  .so-line-end { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .so-sum, .so-totals { max-width: none; }
+  /* Tables become one card per row, each cell labelled. */
+  .so-table thead { display: none; }
+  .table.so-table, .so-table tbody, .so-table tr, .so-table td { display: block; width: 100%; }
+  .so-table tr { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .table.so-table td, .table.so-table td.num { position: relative; padding: 3px 0 3px 96px; border: 0; text-align: left; min-height: 24px; }
+  .table.so-table td[data-label='']  { padding-left: 0; }
+  .so-table td[data-label]:not([data-label=''])::before { content: attr(data-label); position: absolute; left: 0; top: 4px; width: 88px; color: var(--text-3); font-size: var(--fs-caption); }
+  .so-row-actions { text-align: left; }
+}

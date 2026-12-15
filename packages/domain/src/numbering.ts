@@ -35,6 +35,7 @@ export const SERIES = {
   note: { key: 'note', label: 'Notes', prefix: 'N-', pad: 4, first: 1001, hint: 'The example module that proves the pattern.' },
   sales_order: { key: 'sales_order', label: 'Sales orders', prefix: 'SO-', pad: 4, first: 1001, hint: 'Given to a sales order when it is written.' },
   purchase_order: { key: 'purchase_order', label: 'Purchase orders', prefix: 'PO-', pad: 4, first: 1001, hint: 'Given to a purchase order when it is raised.' },
+  consignment: { key: 'consignment', label: 'Consignment orders', prefix: 'CONS-', pad: 4, first: 1, hint: 'Given to goods sent out on consignment.' },
   // Deliberately bare: an invoice number goes to QuickBooks as typed, and most
   // existing series are plain digits.
   invoice: { key: 'invoice', label: 'Invoice numbers', prefix: '', pad: 1, first: 1001, hint: 'The number QuickBooks receives.' },
